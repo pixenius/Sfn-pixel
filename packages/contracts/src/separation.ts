@@ -1,11 +1,19 @@
 import type { BlendMode, LayerId, Point, RGBA } from "./primitives";
 import type { Histogram, HueName } from "./histogram";
 
+export type SeparationMode = 6 | 12 | 3 | 4;
+
+export type LuminanceWeights = "rec601" | "rec709" | "average";
+
 export interface SeparationSettings {
-  colors: 6 | 12;
+  colors: SeparationMode;
   includeGray: boolean;
   smartMerge: boolean;
   smartMergeThreshold: number; // default 2
+  twoTone: boolean;
+  tritoneDesaturate: boolean;
+  toneThresholds: [number, number, number];
+  accentHue?: HueName;
 }
 
 // Closed, serializable union reconciled with filter-system.md.
@@ -15,14 +23,17 @@ export type FilterSpec =
   | { kind: "saturation"; value: number } // -1..1, UI maps -100..100 by /100
   | { kind: "levels"; minInput: number; gamma: number; maxInput: number; minOutput: number; maxOutput: number }
   | { kind: "curves"; nodes: Point[]; linear: boolean }
+  | { kind: "luminance"; weights?: LuminanceWeights }
   | { kind: "separate-hue"; hue: HueName; arc: 30 | 60; quadtone: boolean }
+  | { kind: "separate-tone-band"; lower: number; upper: number; softness: number }
   | { kind: "separate-black" | "separate-gray" | "separate-white" | "separate-whitebase"; quadtone: boolean }
   | { kind: "blend"; mode: BlendMode };
 
 export interface PlatePlan {
   id: LayerId;
   name: string;
-  filter: FilterSpec;
+  filter?: FilterSpec;
+  filters?: FilterSpec[];
   overlay?: RGBA;
   visible: boolean;
   blendMode?: BlendMode;
