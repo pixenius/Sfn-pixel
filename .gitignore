@@ -5,3 +5,4 @@ coverage/
 .vitest-cache/
 tools/fixture-extractor/test-results/
 tools/fixture-extractor/playwright-report/
+.sfn-ink-suite/
