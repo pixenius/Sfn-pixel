@@ -17,10 +17,12 @@ import { generateId, OverlayColors } from "@sfn-ink-suite/shared";
 
 const LUMINANCE: FilterSpec = { kind: "luminance", weights: "rec601" };
 
+type BlendRole = "ink" | "base";
+
 function makePlate(
   name: string,
   filterChain: FilterSpec[],
-  opts: { overlay?: RGBA; visible?: boolean; blendMode?: "normal" | "linear-burn" } = {},
+  opts: { overlay?: RGBA; visible?: boolean; role?: BlendRole } = {},
 ): PlatePlan {
   return {
     id: generateId(),
@@ -30,7 +32,8 @@ function makePlate(
     filter: filterChain[0],
     overlay: opts.overlay,
     visible: opts.visible ?? true,
-    blendMode: opts.blendMode,
+    // Ink plates use LINEAR_BURN; White/WhiteBase (base role) use normal.
+    blendMode: opts.role === "base" ? "normal" : "linear-burn",
   };
 }
 
@@ -47,10 +50,10 @@ function planGrayscale(sourceLayerId: string): SeparationPlan {
   return {
     sourceLayerId,
     plates: [
-      makePlate("WhiteBase", [LUMINANCE, { kind: "separate-whitebase", quadtone: true }],  { visible: false }),
-      makePlate("Gray",      [LUMINANCE, { kind: "separate-gray",      quadtone: true }],  { overlay: [0.5, 0.5, 0.5, 1] }),
+      makePlate("WhiteBase", [LUMINANCE, { kind: "separate-whitebase", quadtone: true }],  { visible: false, role: "base" }),
+      makePlate("Gray",      [LUMINANCE, { kind: "separate-gray",      quadtone: false }], { overlay: [0.5, 0.5, 0.5, 1] }),
       makePlate("Black",     [LUMINANCE, { kind: "separate-black",     quadtone: true }],  { overlay: [0, 0, 0, 1] }),
-      makePlate("White",     [LUMINANCE, { kind: "separate-white",     quadtone: false }], { visible: false }),
+      makePlate("White",     [LUMINANCE, { kind: "separate-white",     quadtone: false }], { visible: false, role: "base" }),
     ],
     merges: [],
   };
@@ -61,7 +64,8 @@ function planGrayscale(sourceLayerId: string): SeparationPlan {
 // ──────────────────────────────────────────────────────────────────────────────
 
 function planTwoTone(sourceLayerId: string, toneThresholds: [number, number, number]): SeparationPlan {
-  const [t1, t2, t3] = toneThresholds;
+  // Sort thresholds to protect against out-of-order slider values.
+  const [t1, t2, t3] = [...toneThresholds].sort((a, b) => a - b) as [number, number, number];
   const band = (lower: number, upper: number): FilterSpec =>
     ({ kind: "separate-tone-band", lower, upper, softness: 0 });
 
@@ -69,12 +73,12 @@ function planTwoTone(sourceLayerId: string, toneThresholds: [number, number, num
     sourceLayerId,
     plates: [
       // WhiteBase keeps the continuous quadtone base (no hard band).
-      makePlate("WhiteBase", [LUMINANCE, { kind: "separate-whitebase", quadtone: true }], { visible: false }),
-      // Band plates compute their own luminance internally — no prepass needed.
+      makePlate("WhiteBase", [LUMINANCE, { kind: "separate-whitebase", quadtone: true }], { visible: false, role: "base" }),
+      // Band plates compute luminance internally — no prepass needed.
       makePlate("Gray1",     [band(t2, t3)],    { overlay: [0.66, 0.66, 0.66, 1] }),
       makePlate("Gray2",     [band(t1, t2)],    { overlay: [0.33, 0.33, 0.33, 1] }),
       makePlate("Black",     [band(0,  t1)],    { overlay: [0, 0, 0, 1] }),
-      makePlate("White",     [band(t3, 1.001)], { visible: false }),
+      makePlate("White",     [band(t3, 1.001)], { visible: false, role: "base" }),
     ],
     merges: [],
   };
@@ -115,18 +119,18 @@ function planTritone(
 
   const accent = accentHue ?? argmaxHue(twelveHueSplits);
 
-  // Tonal trio: add luminance prepass only when tritoneDesaturate=true.
+  // Tonal trio: luminance prepass only when tritoneDesaturate=true.
   const tonal = (f: FilterSpec): FilterSpec[] =>
     tritoneDesaturate ? [LUMINANCE, f] : [f];
 
   return {
     sourceLayerId,
     plates: [
-      makePlate("WhiteBase", tonal({ kind: "separate-whitebase", quadtone: true }),  { visible: false }),
+      makePlate("WhiteBase", tonal({ kind: "separate-whitebase", quadtone: true }),  { visible: false, role: "base" }),
       makePlate(accent,      [{ kind: "separate-hue", hue: accent, arc: 30, quadtone: false }], { overlay: hueOverlay(accent) }),
       makePlate("Gray",      tonal({ kind: "separate-gray",      quadtone: false }), { overlay: [0.5, 0.5, 0.5, 1] }),
       makePlate("Black",     tonal({ kind: "separate-black",     quadtone: true }),  { overlay: [0, 0, 0, 1] }),
-      makePlate("White",     tonal({ kind: "separate-white",     quadtone: false }), { visible: false }),
+      makePlate("White",     tonal({ kind: "separate-white",     quadtone: false }), { visible: false, role: "base" }),
     ],
     merges: [],
   };
