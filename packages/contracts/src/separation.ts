@@ -32,6 +32,12 @@ export type FilterSpec =
 export interface PlatePlan {
   id: LayerId;
   name: string;
+  /**
+   * @deprecated Use `filters[]` as the source of truth. This field holds
+   * `filters[0]` for backward compatibility only. On plates with a luminance
+   * prepass (modes 3 and 4), `filter` is the LuminanceFilter — not the
+   * separation filter. Phase 4+ must consume `filters[]` exclusively.
+   */
   filter?: FilterSpec;
   filters?: FilterSpec[];
   overlay?: RGBA;

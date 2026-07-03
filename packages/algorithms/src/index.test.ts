@@ -76,10 +76,8 @@ describe("Mode 3 — Grayscale continuous", () => {
   });
 
   it("hides WhiteBase and White by default", () => {
-    const wb = plan.plates.find((p) => p.name === "WhiteBase")!;
-    const w  = plan.plates.find((p) => p.name === "White")!;
-    expect(wb.visible).toBe(false);
-    expect(w.visible).toBe(false);
+    expect(plan.plates.find((p) => p.name === "WhiteBase")!.visible).toBe(false);
+    expect(plan.plates.find((p) => p.name === "White")!.visible).toBe(false);
   });
 
   it("keeps Gray and Black visible", () => {
@@ -94,13 +92,13 @@ describe("Mode 3 — Grayscale continuous", () => {
     }
   });
 
-  it("applies correct second filter per plate", () => {
+  it("applies correct second filter per plate (quadtone: false for Gray per [PROVEN])", () => {
     const wb = plan.plates.find((p) => p.name === "WhiteBase")!;
     const gr = plan.plates.find((p) => p.name === "Gray")!;
     const bl = plan.plates.find((p) => p.name === "Black")!;
     const wh = plan.plates.find((p) => p.name === "White")!;
     expect(wb.filters![1]).toMatchObject({ kind: "separate-whitebase", quadtone: true });
-    expect(gr.filters![1]).toMatchObject({ kind: "separate-gray",      quadtone: true });
+    expect(gr.filters![1]).toMatchObject({ kind: "separate-gray",      quadtone: false });
     expect(bl.filters![1]).toMatchObject({ kind: "separate-black",     quadtone: true });
     expect(wh.filters![1]).toMatchObject({ kind: "separate-white",     quadtone: false });
   });
@@ -108,6 +106,13 @@ describe("Mode 3 — Grayscale continuous", () => {
   it("sets Gray overlay to [0.5,0.5,0.5,1] and Black overlay to [0,0,0,1]", () => {
     expect(plan.plates.find((p) => p.name === "Gray")!.overlay).toEqual([0.5, 0.5, 0.5, 1]);
     expect(plan.plates.find((p) => p.name === "Black")!.overlay).toEqual([0, 0, 0, 1]);
+  });
+
+  it("sets linear-burn on ink plates and normal on base plates", () => {
+    expect(plan.plates.find((p) => p.name === "Gray")!.blendMode).toBe("linear-burn");
+    expect(plan.plates.find((p) => p.name === "Black")!.blendMode).toBe("linear-burn");
+    expect(plan.plates.find((p) => p.name === "White")!.blendMode).toBe("normal");
+    expect(plan.plates.find((p) => p.name === "WhiteBase")!.blendMode).toBe("normal");
   });
 
   it("produces no merges", () => {
@@ -161,6 +166,19 @@ describe("Mode 3+twoTone — 2-Tone", () => {
     expect(gray1).toMatchObject({ kind: "separate-tone-band", lower: 0.4, upper: 0.8 });
   });
 
+  it("sorts out-of-order toneThresholds silently", () => {
+    // [0.75, 0.25, 0.5] is out of order; after sort should behave like [0.25, 0.5, 0.75].
+    const unordered = separationPlanner.plan({
+      sourceLayerId: "src",
+      histogram: makeHistogram(),
+      settings: { ...BASE, colors: 3, twoTone: true, toneThresholds: [0.75, 0.25, 0.5] },
+    });
+    const black = unordered.plates.find((p) => p.name === "Black")!.filters![0];
+    expect(black).toMatchObject({ kind: "separate-tone-band", lower: 0, upper: 0.25 });
+    const gray2 = unordered.plates.find((p) => p.name === "Gray2")!.filters![0];
+    expect(gray2).toMatchObject({ kind: "separate-tone-band", lower: 0.25, upper: 0.5 });
+  });
+
   it("sets overlay colors for Gray1, Gray2, Black", () => {
     expect(plan.plates.find((p) => p.name === "Gray1")!.overlay).toEqual([0.66, 0.66, 0.66, 1]);
     expect(plan.plates.find((p) => p.name === "Gray2")!.overlay).toEqual([0.33, 0.33, 0.33, 1]);
@@ -185,6 +203,14 @@ describe("Mode 3+twoTone — 2-Tone", () => {
     }
   });
 
+  it("sets linear-burn on ink plates and normal on base plates", () => {
+    for (const name of ["Gray1", "Gray2", "Black"]) {
+      expect(plan.plates.find((p) => p.name === name)!.blendMode).toBe("linear-burn");
+    }
+    expect(plan.plates.find((p) => p.name === "White")!.blendMode).toBe("normal");
+    expect(plan.plates.find((p) => p.name === "WhiteBase")!.blendMode).toBe("normal");
+  });
+
   it("every plate has filters[] and filter = filters[0]", () => {
     for (const p of plan.plates) {
       expect(p.filters).toBeDefined();
@@ -200,11 +226,10 @@ describe("Mode 3+twoTone — 2-Tone", () => {
 
 describe("Mode 4 — Tri-tone", () => {
   it("selects the dominant hue from twelveHueSplits", () => {
-    // Index 4 = Green (the strongest hue in this histogram)
-    const hist = makeHistogram([0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0]);
+    // Index 4 = Green
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4 },
     });
     expect(plan.plates[1]!.name).toBe("Green");
@@ -212,31 +237,27 @@ describe("Mode 4 — Tri-tone", () => {
 
   it("breaks ties by selecting the lower index", () => {
     // Index 2 = Yellow (50), Index 5 = Mint (50) — Yellow wins
-    const hist = makeHistogram([0, 0, 50, 0, 0, 50, 0, 0, 0, 0, 0, 0]);
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([0, 0, 50, 0, 0, 50, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4 },
     });
     expect(plan.plates[1]!.name).toBe("Yellow");
   });
 
   it("uses accentHue from settings when provided", () => {
-    // Even though Red (index 0) has 0, accentHue override forces Blue
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4, accentHue: "Blue" },
     });
     expect(plan.plates[1]!.name).toBe("Blue");
   });
 
   it("produces the correct layer order", () => {
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); // Red
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), // Red
       settings: { ...BASE, colors: 4 },
     });
     expect(plan.plates.map((p) => p.name)).toEqual(["WhiteBase", "Red", "Gray", "Black", "White"]);
@@ -254,10 +275,9 @@ describe("Mode 4 — Tri-tone", () => {
   });
 
   it("tritoneDesaturate=false — tonal trio has no luminance prepass", () => {
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4, tritoneDesaturate: false },
     });
     for (const name of ["WhiteBase", "Gray", "Black", "White"]) {
@@ -267,10 +287,9 @@ describe("Mode 4 — Tri-tone", () => {
   });
 
   it("tritoneDesaturate=true — tonal trio gets luminance prepass", () => {
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4, tritoneDesaturate: true },
     });
     for (const name of ["WhiteBase", "Gray", "Black", "White"]) {
@@ -278,36 +297,45 @@ describe("Mode 4 — Tri-tone", () => {
       expect(p.filters![0]).toMatchObject({ kind: "luminance" });
     }
     // Accent plate must NOT have luminance prepass
-    const accent = plan.plates.find((p) => p.name === "Red")!;
-    expect(accent.filters![0]).not.toMatchObject({ kind: "luminance" });
+    expect(plan.plates.find((p) => p.name === "Red")!.filters![0]).not.toMatchObject({ kind: "luminance" });
   });
 
-  it("accent plate uses separate-hue arc=30", () => {
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  it("accent plate uses separate-hue arc=30 quadtone=false", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4 },
     });
-    const accent = plan.plates.find((p) => p.name === "Red")!;
-    expect(accent.filters![0]).toMatchObject({ kind: "separate-hue", hue: "Red", arc: 30, quadtone: false });
+    expect(plan.plates.find((p) => p.name === "Red")!.filters![0])
+      .toMatchObject({ kind: "separate-hue", hue: "Red", arc: 30, quadtone: false });
   });
 
   it("produces no merges (smartMerge ignored)", () => {
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4, smartMerge: true },
     });
     expect(plan.merges).toHaveLength(0);
   });
 
-  it("every plate has filters[] and filter = filters[0]", () => {
-    const hist = makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  it("sets linear-burn on ink plates and normal on base plates", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: hist,
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      settings: { ...BASE, colors: 4 },
+    });
+    expect(plan.plates.find((p) => p.name === "Red")!.blendMode).toBe("linear-burn");
+    expect(plan.plates.find((p) => p.name === "Gray")!.blendMode).toBe("linear-burn");
+    expect(plan.plates.find((p) => p.name === "Black")!.blendMode).toBe("linear-burn");
+    expect(plan.plates.find((p) => p.name === "White")!.blendMode).toBe("normal");
+    expect(plan.plates.find((p) => p.name === "WhiteBase")!.blendMode).toBe("normal");
+  });
+
+  it("every plate has filters[] and filter = filters[0]", () => {
+    const plan = separationPlanner.plan({
+      sourceLayerId: "src",
+      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
       settings: { ...BASE, colors: 4 },
     });
     for (const p of plan.plates) {
