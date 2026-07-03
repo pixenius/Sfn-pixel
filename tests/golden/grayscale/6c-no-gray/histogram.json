@@ -1,0 +1,28 @@
+{
+  "White": 0,
+  "Black": 0.5,
+  "Gray": 99.5,
+  "Transparent": 0,
+  "sixHueSplits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "twelveHueSplits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

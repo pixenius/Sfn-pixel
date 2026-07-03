@@ -1,0 +1,14 @@
+{
+  "fixture": "transparent",
+  "width": 100,
+  "height": 100,
+  "dpi": 72,
+  "xPPU": 2835,
+  "yPPU": 2835,
+  "exportXPPU": 11811,
+  "exportYPPU": 11811,
+  "hues": 12,
+  "includeGray": false,
+  "smartMerge": false,
+  "smartMergeThreshold": 0
+}

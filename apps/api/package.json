@@ -1,0 +1,16 @@
+{
+  "name": "@sfn-ink-suite/api",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sfn-ink-suite/contracts": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "node ./dist/index.js",
+    "start": "node ./dist/index.js",
+    "test": "vitest run"
+  }
+}

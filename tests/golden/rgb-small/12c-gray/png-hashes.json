@@ -1,0 +1,8 @@
+{
+  "Black [0,0,0].png": "sha256:a733f7c1b15d063f4b36ae861b3cb6f099a42dd6f24b0caef4333239cb1a0dea",
+  "Gray [128,128,128].png": "sha256:a733f7c1b15d063f4b36ae861b3cb6f099a42dd6f24b0caef4333239cb1a0dea",
+  "Original.png": "sha256:d76cba1474d4d17096c38096c8b3cf8a8196b1800520abc5085093013f2b5261",
+  "Red [255,0,0].png": "sha256:1c840fa0d081863cc1e4ecd372d1f8c99c29140e223fce45f9f54d2567bf4c8c",
+  "White.png": "sha256:cdc749435c6b3d2b58c4e88cb85f488761d4406b18bac1c711c24bf857f2b34a",
+  "WhiteBase.png": "sha256:25efbd4aa5f1305f05ac4bd47d0b20c65fc3d6fa31c93c324dd6fae4afc3ec37"
+}

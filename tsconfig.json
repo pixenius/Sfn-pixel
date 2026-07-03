@@ -1,0 +1,16 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/contracts" },
+    { "path": "packages/shared" },
+    { "path": "packages/algorithms" },
+    { "path": "packages/export" },
+    { "path": "packages/renderer" },
+    { "path": "packages/workers" },
+    { "path": "packages/history" },
+    { "path": "packages/core" },
+    { "path": "apps/api" },
+    { "path": "apps/web" },
+    { "path": "tools/fixture-extractor" }
+  ]
+}

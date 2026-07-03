@@ -1,0 +1,18 @@
+{
+  "name": "@sfn-ink-suite/core",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sfn-ink-suite/algorithms": "*",
+    "@sfn-ink-suite/contracts": "*",
+    "@sfn-ink-suite/export": "*",
+    "@sfn-ink-suite/renderer": "*",
+    "@sfn-ink-suite/shared": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
+  }
+}

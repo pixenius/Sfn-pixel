@@ -1,0 +1,16 @@
+{
+  "name": "@sfn-ink-suite/workers",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@sfn-ink-suite/algorithms": "*",
+    "@sfn-ink-suite/contracts": "*",
+    "@sfn-ink-suite/export": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run"
+  }
+}

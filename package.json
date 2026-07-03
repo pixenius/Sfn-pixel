@@ -1,0 +1,35 @@
+{
+  "name": "sfn-ink-suite",
+  "productName": "SFN Ink-Suite",
+  "private": true,
+  "version": "0.0.0",
+  "description": "SFN Ink-Suite reimplementation monorepo. See docs/reimplementation-blueprint.md for architecture and phase ordering.",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "tools/fixture-extractor"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "lint": "eslint .",
+    "smoke:visual": "node tools/scripts/visual-smoke.cjs",
+    "test": "vitest run",
+    "typecheck": "tsc -b --force"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.61.0",
+    "@types/adm-zip": "^0.5.8",
+    "@types/node": "^22.10.0",
+    "adm-zip": "^0.5.17",
+    "eslint": "^9.15.0",
+    "sharp": "^0.35.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.8"
+  }
+}

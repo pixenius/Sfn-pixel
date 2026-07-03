@@ -1,0 +1,14 @@
+{
+  "fixture": "artwork",
+  "width": 300,
+  "height": 300,
+  "dpi": 72,
+  "xPPU": 2835,
+  "yPPU": 2835,
+  "exportXPPU": 11811,
+  "exportYPPU": 11811,
+  "hues": 6,
+  "includeGray": false,
+  "smartMerge": false,
+  "smartMergeThreshold": 0
+}

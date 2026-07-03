@@ -1,0 +1,14 @@
+{
+  "fixture": "wide",
+  "width": 600,
+  "height": 200,
+  "dpi": 72,
+  "xPPU": 2835,
+  "yPPU": 2835,
+  "exportXPPU": 11811,
+  "exportYPPU": 11811,
+  "hues": 12,
+  "includeGray": true,
+  "smartMerge": false,
+  "smartMergeThreshold": 0
+}

@@ -1,0 +1,278 @@
+{
+  "users": [
+    {
+      "id": "96353a99-371d-45b2-b6ae-955900fb3d25",
+      "name": "SFN Visual Tester",
+      "email": "visual+1782916608830@sfn.local",
+      "passwordHash": "pbkdf2:120000:4ea712b12195a4f08d42bd39ad1c997e:6981203ff2093eec55063c4862b236cdaa1b2e136d5a949a9570924a772e9ce5",
+      "newsletter": false,
+      "createdAt": "2026-07-01T14:36:48.889Z"
+    },
+    {
+      "id": "88cd3e19-2245-4b2d-a438-0d3328269238",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783010458591@sfn.local",
+      "passwordHash": "pbkdf2:120000:904635188cda86937ac069865b6e81e9:abef091f860156df6440bd5a46c112664457979e9d3797123388091f40a920e3",
+      "newsletter": true,
+      "createdAt": "2026-07-02T16:40:58.752Z"
+    },
+    {
+      "id": "8abdd2c7-91ff-4cf7-8c33-f3c3d5ed3c66",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783010947492@sfn.local",
+      "passwordHash": "pbkdf2:120000:710328badb6c2c6a5839c09082df15ea:644c4a52f1b95d2712a832b4d4da52b21ff17bfd029a58642ef69ba3000bc8f3",
+      "newsletter": true,
+      "createdAt": "2026-07-02T16:49:07.686Z"
+    },
+    {
+      "id": "7a2d0f33-3e48-4266-bfea-24083a8e1c16",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783011115057@sfn.local",
+      "passwordHash": "pbkdf2:120000:fb41e06d9244ff7fbfa1764bdc64d4dd:26a144b97fda95bf09bd9d469b9b36c02941374cd1b44839ce9768f9abec609c",
+      "newsletter": true,
+      "createdAt": "2026-07-02T16:51:55.241Z"
+    },
+    {
+      "id": "0c3ab5d3-edb8-4191-9990-cc4d43fbd4bc",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783023686590@sfn.local",
+      "passwordHash": "pbkdf2:120000:98ef7d3b22b5d776319cd8913de7fd00:28828702f00aafebfaecd17498edb475451bc4b0accd42b759dcbc111da5f4df",
+      "newsletter": true,
+      "createdAt": "2026-07-02T20:21:26.753Z"
+    },
+    {
+      "id": "772748ee-318d-45a8-9e65-35a93c7092da",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783025325775@sfn.local",
+      "passwordHash": "pbkdf2:120000:fbd9ae164f9a67ea406b360be05b305a:8c81ff47856a86ed5512bd528e981aebe014d5cf66fb60781bd58703520fae13",
+      "newsletter": true,
+      "createdAt": "2026-07-02T20:48:45.935Z"
+    },
+    {
+      "id": "9f5f1955-8b93-4d1f-a6df-144976b32069",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783027830624@sfn.local",
+      "passwordHash": "pbkdf2:120000:445e517425d8786315ed0b0b457e9ad8:4c8eb31b1281bd3807fb936995870f1f720e624950326dd70ec72de8bb133681",
+      "newsletter": true,
+      "createdAt": "2026-07-02T21:30:30.798Z"
+    },
+    {
+      "id": "3cada90e-e944-4c46-bdd2-ca7084b71b5d",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783028356202@sfn.local",
+      "passwordHash": "pbkdf2:120000:3b879858141789042a174837402fdc0c:f4571573281bee3d883eec4afbe2e769c3115ed7dafd55d6fc476cb4fa0e2817",
+      "newsletter": true,
+      "createdAt": "2026-07-02T21:39:16.507Z"
+    },
+    {
+      "id": "400d8b95-1e84-4376-90aa-6e23da3f7c78",
+      "name": "SFN Browser Tester",
+      "email": "browser+1783028818737@sfn.local",
+      "passwordHash": "pbkdf2:120000:db45bb76a009b5c4ffb33347d7509757:366727e3f1b4277bf220751a8da16e788f9291db0143333162f6f647018286fb",
+      "newsletter": true,
+      "createdAt": "2026-07-02T21:46:58.891Z"
+    }
+  ],
+  "sessions": [
+    {
+      "token": "DVxYs_69KpC3U5-KUp7QcopvyjgcqWZc4xv_eNc4Alw",
+      "userId": "96353a99-371d-45b2-b6ae-955900fb3d25",
+      "createdAt": "2026-07-01T14:36:48.889Z",
+      "expiresAt": "2026-07-31T14:36:48.889Z"
+    },
+    {
+      "token": "0tncP-2I8VGSMFfAI1FdWQQtaXOEOMrq_saN-kGUsJI",
+      "userId": "88cd3e19-2245-4b2d-a438-0d3328269238",
+      "createdAt": "2026-07-02T16:40:58.752Z",
+      "expiresAt": "2026-08-01T16:40:58.752Z"
+    },
+    {
+      "token": "lmEP8VeNzgRrnsVQZe5bXwopCNM9wFRBSAdKu139Yyk",
+      "userId": "8abdd2c7-91ff-4cf7-8c33-f3c3d5ed3c66",
+      "createdAt": "2026-07-02T16:49:07.686Z",
+      "expiresAt": "2026-08-01T16:49:07.686Z"
+    },
+    {
+      "token": "7sCQGNTj5hYVMD0E9NY-cRT1N1mdZLbkHe2sz60Wjzg",
+      "userId": "7a2d0f33-3e48-4266-bfea-24083a8e1c16",
+      "createdAt": "2026-07-02T16:51:55.241Z",
+      "expiresAt": "2026-08-01T16:51:55.241Z"
+    },
+    {
+      "token": "dxPQ1yYhAjEPJzXovKw6df5GTJ63xXPD9GEpsv5jm6A",
+      "userId": "0c3ab5d3-edb8-4191-9990-cc4d43fbd4bc",
+      "createdAt": "2026-07-02T20:21:26.753Z",
+      "expiresAt": "2026-08-01T20:21:26.753Z"
+    },
+    {
+      "token": "R9BfIGocqodmaAObniCboCYu04EXO8XwoWl1g0uC69s",
+      "userId": "772748ee-318d-45a8-9e65-35a93c7092da",
+      "createdAt": "2026-07-02T20:48:45.936Z",
+      "expiresAt": "2026-08-01T20:48:45.936Z"
+    },
+    {
+      "token": "6IzzBZPbYb0DgAzkEcREoND3GT1D4_PsuRAghnTicuE",
+      "userId": "9f5f1955-8b93-4d1f-a6df-144976b32069",
+      "createdAt": "2026-07-02T21:30:30.798Z",
+      "expiresAt": "2026-08-01T21:30:30.798Z"
+    },
+    {
+      "token": "52KCHgGbIubI-kHsN8QyTB8ElrGXsPQRzmpJbSJL4zg",
+      "userId": "3cada90e-e944-4c46-bdd2-ca7084b71b5d",
+      "createdAt": "2026-07-02T21:39:16.508Z",
+      "expiresAt": "2026-08-01T21:39:16.508Z"
+    },
+    {
+      "token": "nSs3dZJMLwdtbMbHIFM7BswiWUHE43NZsmHClno3Vf4",
+      "userId": "400d8b95-1e84-4376-90aa-6e23da3f7c78",
+      "createdAt": "2026-07-02T21:46:58.891Z",
+      "expiresAt": "2026-08-01T21:46:58.891Z"
+    }
+  ],
+  "exports": [
+    {
+      "id": "7b137688-060c-46ee-9d02-638c9c604c26",
+      "userId": "96353a99-371d-45b2-b6ae-955900fb3d25",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 1,
+        "mimetype": "image/png",
+        "histogram": "{}",
+        "colors": "[]",
+        "app_name": "SFN Ink-Suite-test",
+        "app_version": "0.0.0",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-01T14:36:48.911Z"
+    },
+    {
+      "id": "58987a4e-4cff-4c3f-9fbe-48c367b9fb71",
+      "userId": "88cd3e19-2245-4b2d-a438-0d3328269238",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T16:40:59.127Z"
+    },
+    {
+      "id": "d094b17c-b583-4e09-9e03-576d53db2c44",
+      "userId": "8abdd2c7-91ff-4cf7-8c33-f3c3d5ed3c66",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T16:49:08.045Z"
+    },
+    {
+      "id": "63fd0608-2f4b-4736-baf9-90a6e571d986",
+      "userId": "7a2d0f33-3e48-4266-bfea-24083a8e1c16",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T16:51:55.608Z"
+    },
+    {
+      "id": "4c3f43b2-bde8-455d-b827-7a9e2c4157f0",
+      "userId": "0c3ab5d3-edb8-4191-9990-cc4d43fbd4bc",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T20:21:27.109Z"
+    },
+    {
+      "id": "8f5426d5-1265-4260-a206-ce39aa8a70ea",
+      "userId": "772748ee-318d-45a8-9e65-35a93c7092da",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T20:48:46.277Z"
+    },
+    {
+      "id": "832d876f-346a-4b4b-9476-fbb7f98553bd",
+      "userId": "9f5f1955-8b93-4d1f-a6df-144976b32069",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T21:30:31.145Z"
+    },
+    {
+      "id": "dda1f7d6-7c50-426e-a8c1-1e2c29ad1b11",
+      "userId": "3cada90e-e944-4c46-bdd2-ca7084b71b5d",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T21:39:16.967Z"
+    },
+    {
+      "id": "35c86184-a844-4242-a93c-6c89c3152bae",
+      "userId": "400d8b95-1e84-4376-90aa-6e23da3f7c78",
+      "payload": {
+        "width": 100,
+        "height": 100,
+        "bytes": 332,
+        "mimetype": "image/png",
+        "histogram": "{\"0\":0.03,\"White\":99.97,\"Black\":0,\"Gray\":0,\"Transparent\":0,\"sixHueSplits\":[0.03,0,0,0,0,0],\"twelveHueSplits\":[0.03,0,0,0,0,0,0,0,0,0,0,0]}",
+        "colors": "[[1,0,0,1],[0,0,0,1]]",
+        "app_name": "@northshore404/inkseps-production",
+        "app_version": "0.6.13",
+        "i18n": "en"
+      },
+      "createdAt": "2026-07-02T21:46:59.237Z"
+    }
+  ]
+}
