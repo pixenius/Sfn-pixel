@@ -74,6 +74,12 @@ export interface FlatGlCoreModule {
   BLEND_MODE?: {
     LINEAR_BURN?: number;
   };
+  // Raw PIXI.Filter constructor and default vertex shader — needed to construct
+  // LuminanceFilter and SeparateToneBandFilter (Phase 3). Not confirmed as
+  // top-level @flat-gl/core exports (see PHASE0-REPORT §5 "Raw Shader Filter
+  // Constraint"). Inject from a browser harness or custom runtime hook if absent.
+  Filter?: new (vertexSrc: string, fragmentSrc: string, uniforms?: Record<string, unknown>) => FlatGlFilter;
+  defaultVertex?: string;
 }
 
 export interface FlatGlDistributionInfo {

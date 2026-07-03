@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FlatGlCoreModule, FlatGlFilter, FlatGlLayer } from "../flatgl/types";
+import { LUMINANCE_FRAG, TONE_BAND_FRAG } from "../adapter/customFilters";
 import { FlatGlRendererAdapter, getFlatGlDistributionInfo, loadFlatGlCore } from "../index";
 
 const fakeState = {
@@ -145,6 +146,16 @@ function filterConstructor(kind: string): new (...args: unknown[]) => FlatGlFilt
   };
 }
 
+// Simulates a raw PIXI.Filter constructor — used to test LuminanceFilter and
+// SeparateToneBandFilter construction when core.Filter is available.
+class FakePixiFilter implements FlatGlFilter {
+  constructor(
+    readonly vertexSrc: string,
+    readonly fragmentSrc: string,
+    readonly uniforms?: Record<string, unknown>,
+  ) {}
+}
+
 function createFakeCore(): FlatGlCoreModule {
   return {
     Surface: FakeSurface,
@@ -171,6 +182,14 @@ function createFakeCore(): FlatGlCoreModule {
     SeparateWhiteFilter: filterConstructor("SeparateWhiteFilter"),
     SeparateWhiteBaseFilter: filterConstructor("SeparateWhiteBaseFilter"),
     BLEND_MODE: { LINEAR_BURN: 100 },
+  };
+}
+
+function createFakeCoreWithRawFilter(): FlatGlCoreModule {
+  return {
+    ...createFakeCore(),
+    Filter: FakePixiFilter as unknown as FlatGlCoreModule["Filter"],
+    defaultVertex: "attribute vec2 aVertexPosition;",
   };
 }
 
@@ -285,5 +304,81 @@ describe("Renderer contract over FlatGL adapter", () => {
     expect(fakeState.destroyedCanvases).toBe(1);
     expect(fakeState.destroyedLayers).toBe(1);
     expect(fakeState.destroyedSurfaces).toBe(1);
+  });
+});
+
+describe("Phase 3 — LuminanceFilter and SeparateToneBandFilter", () => {
+  it("throws with a clear deferred message when core.Filter is absent", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCore() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+
+    await expect(
+      renderer.applyFilters(layer, [{ kind: "luminance" }]),
+    ).rejects.toThrow(/raw PIXI\.Filter/);
+
+    await expect(
+      renderer.applyFilters(layer, [{ kind: "separate-tone-band", lower: 0, upper: 0.25, softness: 0 }]),
+    ).rejects.toThrow(/raw PIXI\.Filter/);
+  });
+
+  it("constructs LuminanceFilter using core.Filter when available", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCoreWithRawFilter() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+
+    await renderer.applyFilters(layer, [{ kind: "luminance" }]);
+
+    expect(layer.filters).toHaveLength(1);
+    expect(layer.filters[0]).toMatchObject({ kind: "luminance" });
+  });
+
+  it("LuminanceFilter receives the Rec.601 GLSL fragment source", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCoreWithRawFilter() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+    await renderer.applyFilters(layer, [{ kind: "luminance" }]);
+
+    // The fake PIXI.Filter stores fragmentSrc — verify the correct shader was passed.
+    const record = (renderer as unknown as { layers: Map<string, { legacyLayer: FlatGlLayer }> }).layers
+      .values().next().value;
+    const pixiFilter = record?.legacyLayer.filters[0] as FakePixiFilter | undefined;
+    expect(pixiFilter?.fragmentSrc).toBe(LUMINANCE_FRAG);
+  });
+
+  it("constructs SeparateToneBandFilter with lower/upper/softness uniforms", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCoreWithRawFilter() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+
+    await renderer.applyFilters(layer, [
+      { kind: "separate-tone-band", lower: 0.25, upper: 0.5, softness: 0 },
+    ]);
+
+    const record = (renderer as unknown as { layers: Map<string, { legacyLayer: FlatGlLayer }> }).layers
+      .values().next().value;
+    const pixiFilter = record?.legacyLayer.filters[0] as FakePixiFilter | undefined;
+    expect(pixiFilter?.fragmentSrc).toBe(TONE_BAND_FRAG);
+    expect(pixiFilter?.uniforms).toMatchObject({ uLower: 0.25, uUpper: 0.5, uSoftness: 0 });
+  });
+
+  it("applies a full Grayscale chain [luminance, separate-gray] without throwing", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCoreWithRawFilter() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+
+    await renderer.applyFilters(layer, [
+      { kind: "luminance" },
+      { kind: "separate-gray", quadtone: false },
+    ]);
+
+    expect(layer.filters).toHaveLength(2);
+  });
+
+  it("applies a full 2-Tone WhiteBase chain [luminance, separate-whitebase] without throwing", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCoreWithRawFilter() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+
+    await renderer.applyFilters(layer, [
+      { kind: "luminance" },
+      { kind: "separate-whitebase", quadtone: true },
+    ]);
+
+    expect(layer.filters).toHaveLength(2);
   });
 });

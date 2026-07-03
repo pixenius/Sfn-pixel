@@ -333,6 +333,32 @@ All known risks and mitigation strategies.
 
 ---
 
+---
+
+### Risk 15: Legacy 6/12 Separation Planner Does Not Match [PROVEN] Stacks **[feature/coming-soon-modes discovery]**
+**Severity**: HIGH  
+**Likelihood**: CERTAIN (will fail first golden layer-order comparison)
+
+**Issue**: The current `packages/algorithms/src/separation.ts` legacy planner (modes 6 and 12) is a placeholder that does not match the [PROVEN] recovered layer stacks:
+- 6-color uses 5 CMYK plates (Cyan/Magenta/Yellow/Black/White) instead of WhiteBase + [Red,Yellow,Green,Cyan,Blue,Magenta] + Black + White
+- 12-color uses 8 plates instead of 14
+- `arc` is always 60 even for 12-color (should be 30)
+- Black and White use `separate-hue` instead of `separate-black`/`separate-white`
+- Smart merge is hardcoded instead of histogram-driven with zero-split removal
+- "Original" plate is appended as an overlay instead of being the hidden source layer
+
+**Impact**: Will fail the first golden `layer-order.json` comparison in Phase 8 parity validation.
+
+**Current Status**: Intentional placeholder — Phase 8 is the scheduled rewrite on `main`. Extension modes (3/4) are unaffected (they have correct stacks).
+
+**Mitigation**: Do not claim Phase 5 algorithms as "complete" in status docs. Rewrite during Phase 8 after golden layer-order fixtures are validated.
+
+**Resolution Path**: Phase 8 on `main`.
+
+**Owner**: Phase 8 parity rewrite
+
+---
+
 ## Deferred Risks (Post-Launch)
 
 ### Risk 13: Scaling to Multiple Users

@@ -1,5 +1,6 @@
 import type { BlendMode, FilterSpec, HueName } from "@sfn-ink-suite/contracts";
 import type { FlatGlConstructor, FlatGlCoreModule, FlatGlFilter } from "../flatgl/types";
+import { createLuminanceFilter, createToneBandFilter } from "./customFilters";
 
 const HUE_FILTERS: Record<HueName, keyof FlatGlCoreModule> = {
   Red: "SeparateRedFilter",
@@ -67,8 +68,9 @@ export function createLegacyFilter(core: FlatGlCoreModule, spec: FilterSpec): Fl
     case "separate-whitebase":
       return new (getFilterConstructor(core, PLATE_FILTERS[spec.kind]))(spec.quadtone);
     case "luminance":
+      return createLuminanceFilter(core);
     case "separate-tone-band":
-      throw new Error(`@sfn-ink-suite/renderer: ${spec.kind} filter construction is deferred to Phase 3.`);
+      return createToneBandFilter(core, spec.lower, spec.upper, spec.softness);
     case "blend":
       return null;
   }
