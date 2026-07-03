@@ -48,6 +48,7 @@ export interface SeparationPlan {
   sourceLayerId: LayerId;
   plates: PlatePlan[];
   merges: MergePlan[];
+  warnings?: string[];
 }
 
 // Pure: takes a histogram and produces a plan but does not merge layers

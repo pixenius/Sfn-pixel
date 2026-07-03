@@ -1,5 +1,140 @@
-import type { HueName, SeparationPlan, SeparationPlanner, PlatePlan } from "@sfn-ink-suite/contracts";
-import { generateId } from "@sfn-ink-suite/shared";
+import type {
+  FilterSpec,
+  Histogram,
+  HueName,
+  RGBA,
+  SeparationPlan,
+  SeparationPlanner,
+  SeparationSettings,
+  PlatePlan,
+} from "@sfn-ink-suite/contracts";
+import { TWELVE_HUE_NAMES } from "@sfn-ink-suite/contracts";
+import { generateId, OverlayColors } from "@sfn-ink-suite/shared";
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Shared helpers
+// ──────────────────────────────────────────────────────────────────────────────
+
+const LUMINANCE: FilterSpec = { kind: "luminance", weights: "rec601" };
+
+function makePlate(
+  name: string,
+  filterChain: FilterSpec[],
+  opts: { overlay?: RGBA; visible?: boolean; blendMode?: "normal" | "linear-burn" } = {},
+): PlatePlan {
+  return {
+    id: generateId(),
+    name,
+    // filters[] is source of truth; filter is the backward-compat first-filter alias.
+    filters: filterChain,
+    filter: filterChain[0],
+    overlay: opts.overlay,
+    visible: opts.visible ?? true,
+    blendMode: opts.blendMode,
+  };
+}
+
+function hueOverlay(hue: HueName): RGBA | undefined {
+  const color = (OverlayColors as Record<string, RGBA | false>)[hue];
+  return color === false || color === undefined ? undefined : color;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Mode 3 — Grayscale continuous  [DESIGN — SFN Ink-Suite, not legacy oracle]
+// ──────────────────────────────────────────────────────────────────────────────
+
+function planGrayscale(sourceLayerId: string): SeparationPlan {
+  return {
+    sourceLayerId,
+    plates: [
+      makePlate("WhiteBase", [LUMINANCE, { kind: "separate-whitebase", quadtone: true }],  { visible: false }),
+      makePlate("Gray",      [LUMINANCE, { kind: "separate-gray",      quadtone: true }],  { overlay: [0.5, 0.5, 0.5, 1] }),
+      makePlate("Black",     [LUMINANCE, { kind: "separate-black",     quadtone: true }],  { overlay: [0, 0, 0, 1] }),
+      makePlate("White",     [LUMINANCE, { kind: "separate-white",     quadtone: false }], { visible: false }),
+    ],
+    merges: [],
+  };
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Mode 3+twoTone — 2-Tone (posterized)  [DESIGN — SFN Ink-Suite, not legacy oracle]
+// ──────────────────────────────────────────────────────────────────────────────
+
+function planTwoTone(sourceLayerId: string, toneThresholds: [number, number, number]): SeparationPlan {
+  const [t1, t2, t3] = toneThresholds;
+  const band = (lower: number, upper: number): FilterSpec =>
+    ({ kind: "separate-tone-band", lower, upper, softness: 0 });
+
+  return {
+    sourceLayerId,
+    plates: [
+      // WhiteBase keeps the continuous quadtone base (no hard band).
+      makePlate("WhiteBase", [LUMINANCE, { kind: "separate-whitebase", quadtone: true }], { visible: false }),
+      // Band plates compute their own luminance internally — no prepass needed.
+      makePlate("Gray1",     [band(t2, t3)],    { overlay: [0.66, 0.66, 0.66, 1] }),
+      makePlate("Gray2",     [band(t1, t2)],    { overlay: [0.33, 0.33, 0.33, 1] }),
+      makePlate("Black",     [band(0,  t1)],    { overlay: [0, 0, 0, 1] }),
+      makePlate("White",     [band(t3, 1.001)], { visible: false }),
+    ],
+    merges: [],
+  };
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Mode 4 — Tri-tone Color  [DESIGN — SFN Ink-Suite, not legacy oracle behavior]
+// ──────────────────────────────────────────────────────────────────────────────
+
+function argmaxHue(twelveHueSplits: Histogram["twelveHueSplits"]): HueName {
+  let maxVal = -1;
+  let maxIdx = 0;
+  for (let i = 0; i < twelveHueSplits.length; i++) {
+    const v = twelveHueSplits[i] ?? 0;
+    // Strict > preserves tie-break: lower index wins when values are equal.
+    if (v > maxVal) { maxVal = v; maxIdx = i; }
+  }
+  return TWELVE_HUE_NAMES[maxIdx] as HueName;
+}
+
+function planTritone(
+  sourceLayerId: string,
+  histogram: Histogram,
+  settings: SeparationSettings,
+): SeparationPlan {
+  const { twelveHueSplits } = histogram;
+  const { accentHue, tritoneDesaturate } = settings;
+
+  // All-zero → achromatic input; fall back to Grayscale and warn.
+  if (twelveHueSplits.every((v) => v === 0)) {
+    return {
+      ...planGrayscale(sourceLayerId),
+      warnings: [
+        "Tritone: all hue splits are zero — input is achromatic. Falling back to Grayscale continuous plan.",
+      ],
+    };
+  }
+
+  const accent = accentHue ?? argmaxHue(twelveHueSplits);
+
+  // Tonal trio: add luminance prepass only when tritoneDesaturate=true.
+  const tonal = (f: FilterSpec): FilterSpec[] =>
+    tritoneDesaturate ? [LUMINANCE, f] : [f];
+
+  return {
+    sourceLayerId,
+    plates: [
+      makePlate("WhiteBase", tonal({ kind: "separate-whitebase", quadtone: true }),  { visible: false }),
+      makePlate(accent,      [{ kind: "separate-hue", hue: accent, arc: 30, quadtone: false }], { overlay: hueOverlay(accent) }),
+      makePlate("Gray",      tonal({ kind: "separate-gray",      quadtone: false }), { overlay: [0.5, 0.5, 0.5, 1] }),
+      makePlate("Black",     tonal({ kind: "separate-black",     quadtone: true }),  { overlay: [0, 0, 0, 1] }),
+      makePlate("White",     tonal({ kind: "separate-white",     quadtone: false }), { visible: false }),
+    ],
+    merges: [],
+  };
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Legacy 6-color and 12-color (unchanged in Phase 2)
+// ──────────────────────────────────────────────────────────────────────────────
 
 const CMYK_PLATES_6: Array<{ name: string; hue: string; rgba: [number, number, number, number] }> = [
   { name: "Cyan", hue: "Cyan", rgba: [0, 1, 1, 1] },
@@ -22,18 +157,25 @@ const CMYK_PLATES_12: Array<{ name: string; hue: string; rgba: [number, number, 
 
 export const separationPlanner: SeparationPlanner = {
   plan(input): SeparationPlan {
-    const { sourceLayerId, settings } = input;
-    const colorCount = settings.colors === 6 ? 6 : 12;
-    const colorPlates = colorCount === 6 ? CMYK_PLATES_6 : CMYK_PLATES_12;
+    const { sourceLayerId, settings, histogram } = input;
 
+    // Extension modes — SFN Ink-Suite design, not legacy oracle behavior.
+    if (settings.colors === 3) {
+      return settings.twoTone
+        ? planTwoTone(sourceLayerId, settings.toneThresholds)
+        : planGrayscale(sourceLayerId);
+    }
+    if (settings.colors === 4) {
+      return planTritone(sourceLayerId, histogram, settings);
+    }
+
+    // Legacy 6/12 path — not modified in Phase 2 (parity fix deferred to Phase 8).
+    const colorPlates = settings.colors === 12 ? CMYK_PLATES_12 : CMYK_PLATES_6;
     const plates: PlatePlan[] = [];
 
-    // Create a plate for each color
     for (const color of colorPlates) {
-      const plateId = generateId();
-
       plates.push({
-        id: plateId,
+        id: generateId(),
         name: color.name,
         filter: {
           kind: "separate-hue",
@@ -47,30 +189,20 @@ export const separationPlanner: SeparationPlanner = {
       });
     }
 
-    // Add gray separation if requested
     if (settings.includeGray) {
-      const grayId = generateId();
       plates.push({
-        id: grayId,
+        id: generateId(),
         name: "Gray",
-        filter: {
-          kind: "separate-gray",
-          quadtone: false,
-        },
+        filter: { kind: "separate-gray", quadtone: false },
         visible: true,
         blendMode: "normal",
       });
     }
 
-    // Add original layer
-    const originalId = generateId();
     plates.push({
-      id: originalId,
+      id: generateId(),
       name: "Original",
-      filter: {
-        kind: "overlay",
-        rgba: [1, 1, 1, 1],
-      },
+      filter: { kind: "overlay", rgba: [1, 1, 1, 1] },
       visible: true,
     });
 
