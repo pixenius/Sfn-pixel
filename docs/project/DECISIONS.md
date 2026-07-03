@@ -388,6 +388,32 @@ The legacy app is the ground truth. Source-map inspection of the recovered legac
 
 ---
 
+## ADR-014: Phase 5 Browser Harness Instead of Legacy UI Patch
+
+**Date**: 2026-07-03 (feature/coming-soon-modes Phase 5)  
+**Status**: ACCEPTED, ACTIVE
+
+### Decision
+Implement Coming Soon mode validation as a separate browser harness app at `apps/harness`, not as a patch to the recovered legacy UI and not inside `packages/*`.
+
+### Reason
+Phase 0 proved the SFN Ink-Suite monorepo is the target and `apps/web` does not yet contain a rebuilt React UI. Patching the static legacy bundle would mix innovation with parity work and would not produce maintainable source. The harness is the right app-layer surface because it composes contracts, shared settings, algorithms, core planning orchestration, and renderer filter mapping in a real browser runtime.
+
+### Consequences
+- `apps/harness` is allowed to depend on the package stack as an app layer.
+- Legacy/product UI implementation remains deferred until Phase 10, or until a reconstructed CRA Target B is explicitly chosen.
+- Phase 4 is documented as planning orchestration only: plan → `LayerModel`.
+- Rendering/runtime proof for modes 3/4 is delivered through the Phase 5 harness gate, not by claiming product UI completion.
+- Extension goldens remain outside `tests/golden` until browser/runtime review and human approval.
+- The recovered @flat-gl/core dist is loaded from `app.inkseps.com/static/js/2.f71ca327.chunk.js.map` only as a black-box runtime artifact.
+
+### Validation
+- `npm run smoke:harness` must cover `rgb-small`, `pure-red`, and `transparent` fixtures across modes `3`, `3+twoTone`, and `4`.
+- The harness must display `twelveHueSplits` next to the plate previews so histogram-driven accent selection can be audited.
+- The harness must prove the recovered module format, raw `Filter/defaultVertex` reachability, and Pixi dependency surface.
+
+---
+
 ## Summary
 
 | ADR | Title | Status | Impact |
@@ -405,5 +431,6 @@ The legacy app is the ground truth. Source-map inspection of the recovered legac
 | 011 | Vitest for Testing | ACTIVE | Faster, TypeScript-native testing |
 | 012 | Strict Phase Ordering | CRITICAL | Ensures algorithm accuracy and pixel parity |
 | 013 | Pako Legacy Deflate | ACTIVE | Locks PNG byte-stream parity at 120/120 |
+| 014 | Phase 5 Browser Harness | ACTIVE | Keeps extension validation out of legacy UI/main parity |
 
 All decisions remain in effect unless explicitly superseded in future ADR entries.

@@ -16,6 +16,7 @@
     "build": "tsc -b",
     "clean": "tsc -b --clean",
     "lint": "eslint .",
+    "smoke:harness": "node tools/scripts/harness-smoke.cjs",
     "smoke:visual": "node tools/scripts/visual-smoke.cjs",
     "test": "vitest run",
     "typecheck": "tsc -b --force"

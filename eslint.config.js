@@ -7,7 +7,9 @@ const tseslint = require("typescript-eslint");
 // matter of code review judgment.
 const ALL_PACKAGES = ["contracts", "shared", "algorithms", "export", "renderer", "workers", "history", "core"];
 
-/** Restrict which `@inkseps2/*` packages a package's own source may import. */
+const PACKAGE_SCOPE = "@sfn-ink-suite";
+
+/** Restrict which `@sfn-ink-suite/*` packages a package's own source may import. */
 function packageBoundary(dir, selfName, allowed) {
   const forbidden = ALL_PACKAGES.filter((name) => name !== selfName && !allowed.includes(name));
   return {
@@ -17,7 +19,7 @@ function packageBoundary(dir, selfName, allowed) {
         "error",
         {
           paths: forbidden.map((name) => ({
-            name: `@inkseps2/${name}`,
+            name: `${PACKAGE_SCOPE}/${name}`,
             message: `packages/${selfName} may not depend on packages/${name} — see docs/reimplementation-blueprint.md Section 2.2.`,
           })),
         },
@@ -26,7 +28,7 @@ function packageBoundary(dir, selfName, allowed) {
   };
 }
 
-/** Restrict which `@inkseps2/*` packages an apps/web layer may import. */
+/** Restrict which `@sfn-ink-suite/*` packages an app layer may import. */
 function appLayerBoundary(dir, forbidden, message) {
   return {
     files: [`${dir}/**/*.ts`],
@@ -34,7 +36,7 @@ function appLayerBoundary(dir, forbidden, message) {
       "no-restricted-imports": [
         "error",
         {
-          paths: forbidden.map((name) => ({ name: `@inkseps2/${name}`, message })),
+          paths: forbidden.map((name) => ({ name: `${PACKAGE_SCOPE}/${name}`, message })),
         },
       ],
     },
@@ -95,7 +97,7 @@ module.exports = [
   },
   {
     // Forces cross-package imports through the published package name
-    // (@inkseps2/...) instead of a deep relative path, so the boundary
+    // (@sfn-ink-suite/...) instead of a deep relative path, so the boundary
     // rules below can't be bypassed by reaching into another package's src.
     files: ["**/*.ts"],
     rules: {
@@ -105,7 +107,7 @@ module.exports = [
           patterns: [
             {
               group: ["**/packages/*/src/**", "**/packages/*/dist/**", "**/apps/*/src/**"],
-              message: "Import via the package name (@inkseps2/...), not a relative/deep path into another package.",
+              message: "Import via the package name (@sfn-ink-suite/...), not a relative/deep path into another package.",
             },
           ],
         },
@@ -120,6 +122,11 @@ module.exports = [
   packageBoundary("packages/workers", "workers", ["contracts", "algorithms", "export"]),
   packageBoundary("packages/history", "history", ["contracts"]),
   packageBoundary("packages/core", "core", ["contracts", "shared", "algorithms", "renderer", "export", "workers"]),
+  appLayerBoundary(
+    "apps/harness/src",
+    [],
+    "apps/harness is a browser verification app and may compose contracts, shared, algorithms, renderer, export, core, workers, and history.",
+  ),
   appLayerBoundary(
     "apps/web/src/domain",
     ALL_PACKAGES.filter((name) => !["contracts", "core", "history"].includes(name)),

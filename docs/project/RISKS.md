@@ -290,7 +290,7 @@ All known risks and mitigation strategies.
 - Runtime crashes on edge cases
 - Quality issues in production
 
-**Current Status**: 43 tests passing; auth/download visual smoke coverage good
+**Current Status**: 118 tests passing; auth/download visual smoke and extension harness smoke coverage good
 
 **Mitigation**:
 1. Phase 5+: Add tests for edge cases (large histograms, empty images)
@@ -359,6 +359,32 @@ All known risks and mitigation strategies.
 
 ---
 
+### Risk 16: Phase 5 Harness Can Be Mistaken for Product UI or Pixel Parity **[feature/coming-soon-modes]**
+**Severity**: MEDIUM  
+**Likelihood**: MEDIUM
+
+**Issue**: Phase 5 now delivers a browser verification harness, not the rebuilt user-facing UI and not a golden-approved renderer/core parity milestone. The harness intentionally uses an app-layer surface and CPU plate previews for visual inspection while probing the recovered @flat-gl/core runtime for filter construction.
+
+**Impact**:
+- The branch could be misread as completing legacy UI requirements.
+- Extension modes could be promoted without human-approved contact sheets and extension goldens.
+- The harness could create false confidence if its CPU preview is treated as the pixel oracle.
+
+**Current Status**: Mitigated by ADR-014 and `apps/harness`; `npm run smoke:harness` validates browser mounting, runtime hook access, fixtures, modes, threshold sliders, and filter construction. Pixel parity remains unclaimed.
+
+**Mitigation**:
+1. Keep harness under `apps/harness`, not `packages/*`.
+2. Keep legacy UI work deferred until Phase 10 or a deliberate Target B reconstructed UI decision.
+3. Require human approval artifacts before extension goldens are accepted: contact sheets, per-mode ZIPs, layer-order JSON, PNG hashes, screenshots, and short visual notes.
+4. Keep extension goldens outside `tests/golden` until the STOP gate passes.
+5. Continue displaying `twelveHueSplits` in the harness beside plates to audit histogram-driven accent selection.
+
+**Resolution Path**: Phase 6 extension review/golden proposal after Phase 5 harness stays green.
+
+**Owner**: feature/coming-soon-modes Phase 5/6 owner
+
+---
+
 ## Deferred Risks (Post-Launch)
 
 ### Risk 13: Scaling to Multiple Users
@@ -397,6 +423,8 @@ All known risks and mitigation strategies.
 | 10 | ESLint too strict | MEDIUM | LOW | Monitor | Review boundaries |
 | 11 | Test coverage gaps | LOW | MEDIUM | Good baseline | Add edge cases |
 | 12 | Docs out of sync | LOW | MEDIUM | New system | Maintain discipline |
+| 15 | Legacy 6/12 planner mismatch | HIGH | CERTAIN | Deferred | Rewrite in Phase 8 parity work |
+| 16 | Harness mistaken for UI/parity | MEDIUM | MEDIUM | Mitigated | ADR-014 + human approval STOP gate |
 
 ---
 
@@ -411,4 +439,4 @@ All known risks and mitigation strategies.
 - Post-Phase: Assess new risks introduced by phase
 - Quarterly: Full risk review and mitigation updates
 
-Last updated: 2026-07-02
+Last updated: 2026-07-03

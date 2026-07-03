@@ -1,7 +1,7 @@
 # SFN Ink-Suite - Project Status
 
-**Last Updated:** 2026-07-02  
-**Session:** Phase 7 renderer adapter over recovered @flat-gl/core
+**Last Updated:** 2026-07-03  
+**Session:** feature/coming-soon-modes Phase 5 browser harness
 
 ---
 
@@ -9,12 +9,13 @@
 
 | Metric | Status |
 |--------|--------|
-| **Phase** | Phase 7 - Renderer Adapter |
-| **Milestone** | M3 Renderer Adapter complete for typed wrapper/contract scope |
+| **Phase** | Coming Soon Modes Phase 5 - Browser Harness |
+| **Milestone** | Browser harness/dev UI complete for modes 3, 3+twoTone, and 4 |
 | **Build** | ✅ PASS |
-| **Tests** | ✅ PASS (43/43) |
+| **Tests** | ✅ PASS (118/118) |
 | **Lint** | ✅ PASS |
 | **Golden Fixtures** | ✅ 24/24 fixture sets; 120/120 byte-identical PNG re-encodes |
+| **Browser Smokes** | ✅ `smoke:harness` + ✅ `smoke:visual` |
 
 ---
 
@@ -32,6 +33,7 @@ workers .............................. 0% ⏳
 history .............................. 0% ⏳
 core ................................. 0% ⏳
 apps/web ............................. 0% ⏳
+apps/harness ....................... 100% ✅
 tools/fixture-extractor ........... 100% ✅
 apps/api ........................... 65% 🟡
 ```
@@ -51,6 +53,22 @@ apps/api ........................... 65% 🟡
 | 9 | ⏳ Planned | M5 History/Domain | 0% |
 | 10 | ⏳ Planned | M6 UI | 0% |
 | 11 | ⏳ Planned | M7 Deployment | 0% |
+
+---
+
+## feature/coming-soon-modes Status
+
+| Phase | Status | Scope |
+|-------|--------|-------|
+| −1 | ✅ Complete | Baseline gates and branch discipline |
+| 0 | ✅ Complete | Target discovery and constraints |
+| 1 | ✅ Complete | Settings/contracts only |
+| 2 | ✅ Complete | Planner only |
+| 3 | ✅ Complete | Shader/filter mapping proof |
+| 4 | ✅ Complete | Planning orchestration only: plan → `LayerModel` |
+| 5 | ✅ Complete | Browser harness/dev UI in `apps/harness` |
+
+**Important scope note:** Phase 4 did not implement full rendering orchestration. Phase 5 delivers the browser harness that proves mode plans can be inspected with real recovered-runtime filter construction. Product UI remains deferred until Phase 10 or a deliberate reconstructed UI target decision.
 
 ---
 
@@ -144,14 +162,29 @@ apps/api ........................... 65% 🟡
   - separate hue filters
   - separate black/gray/white/whitebase
   - linear-burn blend mode
-- ✅ Renderer contract tests added and passing: 11/11
+- ✅ Renderer contract tests added and passing: 17/17
 - ⚠️ Golden renderer hash checks are documented as not feasible in Node yet because @flat-gl/core is not installed as an importable package and the recovered browser/WebGL bundle remains a black box. Phase 8 must validate generated pixels through a browser/runtime harness.
+
+### Coming Soon Modes Phase 5 - Browser Harness (Current Feature Branch)
+- ✅ Added `apps/harness` Vite browser app.
+- ✅ Loads recovered @flat-gl/core from `app.inkseps.com/static/js/2.f71ca327.chunk.js.map` without modifying the legacy bundle.
+- ✅ Recovered runtime findings:
+  - module format: CJS wrapper around an invoked webpack module factory
+  - top-level `Filter/defaultVertex`: not exported
+  - internal Pixi hook: `Filter/defaultVertex` reachable
+  - Pixi is embedded, not expected as an external peer
+- ✅ Displays source preview, plate previews, histogram summary, and `twelveHueSplits`.
+- ✅ Covers `rgb-small`, `pure-red`, and `transparent` fixtures.
+- ✅ Covers Grayscale, 2-Tone, and Tri-tone modes.
+- ✅ Threshold sliders trigger live re-separation.
+- ✅ `npm run smoke:harness` validates the browser gate.
+- ⚠️ Harness preview is not the pixel-parity oracle; extension goldens still require human approval artifacts.
 
 ---
 
 ## What's Being Built 🟡
 
-**None currently.** Phase 7 M3 exit criteria are complete for renderer adapter contract scope.
+**None currently.** Coming Soon Modes Phase 5 browser harness exit criteria are complete.
 
 ---
 
@@ -188,16 +221,16 @@ apps/api ........................... 65% 🟡
 
 ## Current Blockers 🚨
 
-No active blockers. The important Phase 8 caveat is that live renderer pixel hashes still need browser/runtime validation; Phase 7 only locked the adapter contract around @flat-gl/core.
+No active blockers. Full pixel parity remains unclaimed. Histogram accuracy and live renderer/core output parity still belong to Phase 8/mainline validation.
 
 ---
 
 ## Current Goals 🎯
 
-1. **Short-term (Next Session)**: Start Phase 8 core orchestration
-   - Keep Phase 6 PNG byte-stream parity locked at 120/120
-   - Use the Phase 7 adapter interface as the only renderer boundary
-   - Validate renderer/core-produced pixels against the same golden PNG hashes
+1. **Short-term (Next Session)**: Do not start Phase 6 extension goldens without human approval
+   - Review the Phase 5 harness visually
+   - Produce contact sheets/ZIPs/layer orders/hashes only in the extension-golden area
+   - Keep `tests/golden` reserved for legacy parity fixtures
    - Do not call full application pixel parity complete until Phase 8 validates generated pixels
 
 2. **Medium-term**: Complete Phases 7-8 (Renderer + Core)
@@ -215,12 +248,16 @@ No active blockers. The important Phase 8 caveat is that live renderer pixel has
 
 - **Compilation**: ✅ Clean
 - **Lint**: ✅ 0 errors (ESLint boundaries enforced)
-- **Tests**: ✅ 43/43 passing
-  - 11 test files
+- **Tests**: ✅ 118/118 passing
+  - 13 test files
   - All smoke tests + integration tests passing
   - Color conversion tests validating correctness
   - Algorithm initialization tests passing
   - Renderer adapter contract tests passing
+  - Harness state tests passing
+- **Browser smokes**:
+  - ✅ `npm run smoke:harness`
+  - ✅ `npm run smoke:visual` (`/separate` 200, ZIP 2194 bytes)
 - **Dependencies**: ✅ 184 audited packages, 0 vulnerabilities after adding `pako`
 
 ---
@@ -251,8 +288,8 @@ No active blockers. The important Phase 8 caveat is that live renderer pixel has
 
 ## Next Immediate Actions 📋
 
-1. Keep `npm run smoke:visual` as the manual-download regression gate.
-2. Begin Phase 8 core orchestration with PNG byte-stream parity and renderer adapter contracts locked.
+1. Keep `npm run smoke:harness` as the extension-mode browser gate.
+2. Keep `npm run smoke:visual` as the auth/download regression gate.
 3. Keep full pixel parity claims reserved for Phase 8 renderer/core output validation.
 
 ---
@@ -268,9 +305,11 @@ No active blockers. The important Phase 8 caveat is that live renderer pixel has
 
 ## Key Files Modified This Session
 
-- `packages/renderer/src/flatgl/*` - @flat-gl/core discovery, types, and wrappers
-- `packages/renderer/src/adapter/*` - Renderer adapter and filter/layer mappings
-- `packages/renderer/src/contracts-tests/rendererContract.test.ts` - Renderer contract tests
+- `apps/harness/*` - Browser harness for modes 3/3+twoTone/4
+- `tools/scripts/harness-smoke.cjs` - Playwright harness gate
+- `packages/shared/src/browser.ts` - Browser-safe shared alias for harness runtime
+- `packages/renderer/src/browser.ts` - Browser-safe renderer export surface for harness runtime
+- `docs/ui-requirements-modes-3-4.md` - Harness requirements and approval artifacts
 - `docs/project/*` - Living project documentation updates
 
 ---

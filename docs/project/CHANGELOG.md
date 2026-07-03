@@ -4,6 +4,64 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## 2026-07-03 - Coming Soon Modes Phase 5 Browser Harness
+
+### Added
+- Added `apps/harness` as a Vite browser verification app for modes `3`, `3+twoTone`, and `4`.
+- Added recovered @flat-gl/core runtime loader for the harness using `app.inkseps.com/static/js/2.f71ca327.chunk.js.map`.
+- Added live harness controls for fixtures, mode selection, tri-tone desaturation, and tone threshold sliders.
+- Added source preview, plate previews, histogram summary, and `twelveHueSplits` readout.
+- Added browser gate script `tools/scripts/harness-smoke.cjs` and `npm run smoke:harness`.
+- Added browser-safe harness aliases:
+  - `packages/shared/src/browser.ts`
+  - `packages/renderer/src/browser.ts`
+- Added `docs/ui-requirements-modes-3-4.md`.
+- Added ADR-014 and Risk 16 documenting the Phase 5 harness scope.
+
+### Changed
+- Added `apps/harness` to TypeScript project references.
+- Added `apps/harness` as an app-layer ESLint boundary.
+- Exported renderer custom filter helpers through the renderer package surface.
+
+### Verification
+- `npm run build` ✅
+- `npm run lint` ✅
+- `npm test` ✅ 118/118 tests, 13 test files
+- `npm run smoke:harness` ✅
+  - fixtures: `rgb-small`, `pure-red`, `transparent`
+  - modes: Grayscale, 2-Tone, Tri-tone
+  - recovered runtime: internal Pixi `Filter/defaultVertex` reachable
+- `npm run smoke:visual` ✅
+  - `/separate` status: 200
+  - ZIP: `rgb-small.png-separation.zip`, 2194 bytes
+
+### Files Modified
+- `apps/harness/*`
+- `tools/scripts/harness-smoke.cjs`
+- `packages/shared/src/browser.ts`
+- `packages/renderer/src/browser.ts`
+- `packages/renderer/src/index.ts`
+- `eslint.config.js`
+- `package.json`
+- `tsconfig.json`
+- `docs/ui-requirements-modes-3-4.md`
+- `docs/project/PROJECT_STATUS.md`
+- `docs/project/CHANGELOG.md`
+- `docs/project/DAILY_LOG.md`
+- `docs/project/TESTING_STATUS.md`
+- `docs/project/RISKS.md`
+- `docs/project/DECISIONS.md`
+
+### Reason
+Deliver Phase 5 as a browser/runtime harness because the rebuilt product UI does not exist yet and the recovered legacy bundle must not be patched for extension-mode innovation.
+
+### Expected Impact
+- Modes 3/3+twoTone/4 can now be visually and mechanically inspected in a real browser runtime.
+- Phase 6 extension-golden review can be prepared with explicit human approval artifacts.
+- Full pixel parity remains reserved for Phase 8 renderer/core validation.
+
+---
+
 ## 2026-07-02 - Phase 7 Renderer Adapter
 
 ### Added

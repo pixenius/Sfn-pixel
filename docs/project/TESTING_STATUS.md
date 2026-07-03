@@ -8,13 +8,13 @@ Current test coverage, results, and testing strategy.
 
 | Category | Pass | Fail | Coverage |
 |----------|------|------|----------|
-| Unit Tests | 43 | 0 | ~70% |
+| Unit Tests | 118 | 0 | ~70% |
 | Golden Tests | 24 fixture sets / 120 PNG byte hashes | 0 | 100% fixture availability |
 | Contract Tests | 11 renderer adapter tests | 0 | Renderer contract scope |
 | Integration Tests | — | — | 0% (Phase 8+) |
-| E2E/Smoke Tests | 1 | 0 | Auth/download visual flow |
+| E2E/Smoke Tests | 2 | 0 | Auth/download visual flow + extension harness |
 
-**Overall**: ✅ **43/43 tests passing + visual smoke passing**
+**Overall**: ✅ **118/118 tests passing + visual smoke + harness smoke passing**
 
 ---
 
@@ -22,7 +22,7 @@ Current test coverage, results, and testing strategy.
 
 ### packages/shared
 - **File**: packages/shared/src/index.test.ts
-- **Tests**: 6 passing
+- **Tests**: 7 passing
 - **Coverage**:
   - RGBA ↔ HSLA round-trip conversion
   - RGBA ↔ HSVA round-trip conversion
@@ -32,7 +32,7 @@ Current test coverage, results, and testing strategy.
 
 ### packages/algorithms
 - **File**: packages/algorithms/src/index.test.ts
-- **Tests**: 3 passing
+- **Tests**: 33 passing
 - **Coverage**:
   - Histogram calculation produces correct Histogram struct
   - Separation planner generates plates for all modes
@@ -42,7 +42,7 @@ Current test coverage, results, and testing strategy.
 
 ### packages/contracts
 - **File**: packages/contracts/src/index.test.ts
-- **Tests**: 3 passing
+- **Tests**: 7 passing
 - **Coverage**:
   - SIX_HUE_NAMES constant (length = 6)
   - TWELVE_HUE_NAMES constant (length = 12)
@@ -63,9 +63,12 @@ Current test coverage, results, and testing strategy.
 - **Status**: ✅ All passing
 
 ### packages/renderer
-- **File**: packages/renderer/src/contracts-tests/rendererContract.test.ts
-- **Tests**: 11 passing
+- **Files**:
+  - packages/renderer/src/adapter/customFilters.test.ts
+  - packages/renderer/src/contracts-tests/rendererContract.test.ts
+- **Tests**: 26 passing
 - **Coverage**:
+  - Luminance and tone-band shader reference math
   - Recovered @flat-gl/core distribution locator
   - Loader failure mode when no installed/injected runtime is available
   - Adapter construction
@@ -81,18 +84,39 @@ Current test coverage, results, and testing strategy.
 - **Golden renderer status**: ⚠️ Not feasible in Node yet. The recovered @flat-gl/core is present in a browser webpack source map, but it is not installed as a directly importable runtime package. Phase 8 must validate renderer/core-generated pixels through a browser/runtime harness.
 
 ### All Other Packages
-- **Tests**: 12 passing
+- **Tests**: 37 passing
   - tools/fixture-extractor: 2 tests
   - apps/api: 3 tests
   - packages/workers: 1 test (smoke)
   - packages/history: 2 tests (smoke)
-  - packages/core: 2 tests (smoke)
+  - packages/core: 23 tests
   - apps/web: 2 tests (smoke)
+  - apps/harness: 4 tests
 - **Status**: ✅ All passing (stubs throw "not implemented")
 
 ---
 
 ## Browser Smoke Tests
+
+### Coming Soon Modes Harness Smoke
+
+- **Command**: `npm run smoke:harness`
+- **Tooling**: Vite + Playwright Chromium
+- **Status**: ✅ Passing
+- **Runtime findings**:
+  - recovered dist module format: CJS wrapper around an invoked webpack module factory
+  - top-level `Filter/defaultVertex`: unavailable
+  - internal Pixi `Filter/defaultVertex`: reachable
+  - Pixi dependency surface: embedded, not peer
+- **Flow covered**:
+  1. Open `apps/harness` on `4215`
+  2. Verify recovered @flat-gl/core runtime readout
+  3. Render `rgb-small`, `pure-red`, and `transparent`
+  4. Exercise Grayscale, 2-Tone, and Tri-tone mode selections
+  5. Verify pure-red Tri-tone exposes a `Red` accent plate
+  6. Verify `transparent.png` reports transparent pixels
+  7. Move all three threshold sliders and verify a fresh render
+  8. Verify filter construction failures remain `0`
 
 ### SFN Ink-Suite Auth/Download Smoke
 
@@ -210,7 +234,7 @@ describe("HistogramService contract", () => {
 | shared | No service contract | Unit tests only |
 | algorithms | HistogramService, SeparationPlanner | Contract tests (TBD) |
 | export | PngEncoder, LayerExporter | Contract tests (TBD) |
-| renderer | Renderer, RendererSurface | ✅ 11 adapter contract tests; browser golden checks Phase 8 |
+| renderer | Renderer, RendererSurface | ✅ 17 adapter contract tests; browser golden checks Phase 8 |
 | workers | AlgorithmWorkerApi | Contract tests (TBD) |
 | history | HistoryStore | Contract tests (TBD) |
 | core | CoreEngine | Integration tests (TBD) |
@@ -245,7 +269,7 @@ describe("CoreEngine pipeline", () => {
 Unit Tests (Phase 5 ✅)
 ```
 
-**Current State**: Base layer complete (43 tests passing) plus visual auth/download smoke.
+**Current State**: Base layer and feature harness tests pass (118 tests) plus visual auth/download and harness browser smokes.
 
 ---
 
@@ -262,7 +286,7 @@ jobs:
       - npm install
       - npm run build      # Verify compilation
       - npm run lint       # Verify boundaries
-    - npm test           # Run all tests (43 tests)
+    - npm test           # Run all tests (118 tests)
 ```
 
 **Status**: ✅ All checks passing
@@ -326,6 +350,7 @@ jobs:
 
 ```bash
 npm test              # Run all tests
+npm run smoke:harness # Run extension-mode browser harness smoke
 npm run smoke:visual  # Run visual auth/download smoke
 ```
 
@@ -337,7 +362,7 @@ npm run smoke:visual  # Run visual auth/download smoke
 npm test             # vitest run (exit 0 if all pass)
 ```
 
-**Requirement**: All 43 tests must pass for PR merge; visual smoke must pass before auth/download changes merge.
+**Requirement**: All 118 tests must pass for PR merge; harness smoke must pass before extension-mode changes merge; visual smoke must pass before auth/download changes merge.
 
 ---
 
@@ -358,4 +383,4 @@ npm test             # vitest run (exit 0 if all pass)
 - Monitor test execution time (current full Vitest run is about 35 seconds locally)
 - Aim for test code clarity over cleverness
 
-Last updated: 2026-07-02
+Last updated: 2026-07-03

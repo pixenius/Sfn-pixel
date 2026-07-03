@@ -4,6 +4,60 @@ Session-by-session activity tracking.
 
 ---
 
+## 2026-07-03 - Coming Soon Modes Phase 5 Browser Harness
+
+**Date**: 2026-07-03  
+**Status**: ✅ Browser harness complete; extension goldens still require human approval
+
+### What Was Built
+- Added `apps/harness` as a Vite browser verification app.
+- Loaded recovered @flat-gl/core from `app.inkseps.com/static/js/2.f71ca327.chunk.js.map`.
+- Proved the recovered dist module shape:
+  - CJS wrapper around an invoked webpack module factory
+  - `Filter/defaultVertex` are not top-level @flat-gl/core exports
+  - internal Pixi `Filter/defaultVertex` are reachable through the harness hook
+  - Pixi is embedded, not expected as a peer dependency
+- Rendered the Phase 4 plans into inspectable plate models for:
+  - Grayscale
+  - 2-Tone
+  - Tri-tone
+- Added fixture controls for `rgb-small`, `pure-red`, and `transparent`.
+- Added threshold sliders that trigger live re-separation.
+- Added `twelveHueSplits` readout beside the plate previews.
+- Added `npm run smoke:harness` to verify the browser gate.
+- Added ADR-014 and Risk 16 for the Phase 5 scope change.
+
+### Problems Encountered
+1. **Browser import pulled in `node:crypto`**
+   - Cause: `packages/shared/src/ids.ts` imports `node:crypto`, and the harness composes core/algorithms in the browser.
+   - Fix: added `packages/shared/src/browser.ts` and aliased `@sfn-ink-suite/shared` to it in the harness Vite config only.
+
+2. **Renderer package root pulls Node-only loader into Vite**
+   - Cause: `packages/renderer/src/index.ts` exports both adapter helpers and the Node-oriented recovered-loader layer.
+   - Fix: added `packages/renderer/src/browser.ts` and used it as the harness-only Vite alias.
+
+3. **Phase 4 scope needed explicit naming**
+   - Cause: Phase 4 delivered planning orchestration, not full adapter-driven rendering orchestration.
+   - Fix: documented ADR-014 and Risk 16; Phase 5 harness is now the explicit browser/runtime proof surface.
+
+### Test Results
+Build: ✅ PASS  
+Lint: ✅ PASS  
+Tests: ✅ 118/118 passing  
+Harness smoke: ✅ PASS  
+Visual smoke: ✅ PASS  
+Latest visual smoke output: `/separate` 200, ZIP `rgb-small.png-separation.zip`, 2194 bytes.
+
+### Next Actions
+1. Review the Phase 5 harness visually before accepting extension goldens.
+2. Keep extension goldens outside `tests/golden` until the human STOP gate passes.
+3. Preserve full pixel-parity claims for Phase 8 renderer/core output validation.
+
+### Blockers
+None for Phase 5 harness scope.
+
+---
+
 ## 2026-07-02 - Phase 7 Renderer Adapter
 
 **Date**: 2026-07-02  

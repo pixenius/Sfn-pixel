@@ -10,6 +10,7 @@
     { "path": "packages/history" },
     { "path": "packages/core" },
     { "path": "apps/api" },
+    { "path": "apps/harness" },
     { "path": "apps/web" },
     { "path": "tools/fixture-extractor" }
   ]
