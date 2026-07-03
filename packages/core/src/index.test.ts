@@ -3,8 +3,6 @@ import { createCoreEngine } from "./index";
 import type { ImageDecoder, ImageRepresentation } from "@sfn-ink-suite/contracts";
 import { createImageRepresentation } from "@sfn-ink-suite/contracts";
 
-// ── Fake decoder ──────────────────────────────────────────────────────────────
-
 function fakeDecoder(repr: ImageRepresentation): ImageDecoder {
   return { decode: async (_source) => repr };
 }
@@ -12,8 +10,6 @@ function fakeDecoder(repr: ImageRepresentation): ImageDecoder {
 function fixture2x2(): ImageRepresentation {
   return createImageRepresentation(new Uint8Array(2 * 2 * 4).fill(128), { width: 2, height: 2 });
 }
-
-// ── open() orchestration ──────────────────────────────────────────────────────
 
 describe("CoreEngine.open()", () => {
   it("throws a diagnostic when no decoder is injected", async () => {
@@ -35,8 +31,6 @@ describe("CoreEngine.open()", () => {
     const engine = createCoreEngine({ decoder: fakeDecoder(repr) });
     const file = new File([], "test.png", { type: "image/png" });
     const returned = await engine.open(file);
-    // Verify the engine holds the representation by checking the returned value
-    // is identical to what the decoder produced — no copy was made.
     expect(returned).toBe(repr);
     expect(returned.pixels).toBe(repr.pixels);
   });
@@ -54,17 +48,23 @@ describe("CoreEngine.open()", () => {
   });
 });
 
-// ── Legacy stubs ──────────────────────────────────────────────────────────────
-
-describe("Phase 4A stub", () => {
-  it("CoreEngine.separate throws not-implemented until Phase 8", async () => {
+describe("Phase 8 scaffold", () => {
+  it("CoreEngine.separate throws not-implemented until Phase 8 parity work resumes", async () => {
     const engine = createCoreEngine();
     await expect(
-      engine.separate({ colors: 6, includeGray: false, smartMerge: false, smartMergeThreshold: 2 }),
+      engine.separate({
+        colors: 6,
+        includeGray: false,
+        smartMerge: false,
+        smartMergeThreshold: 2,
+        twoTone: false,
+        tritoneDesaturate: false,
+        toneThresholds: [0.25, 0.5, 0.75],
+      }),
     ).rejects.toThrow(/not implemented/i);
   });
 
-  it("CoreEngine.on throws not-implemented until Phase 8", () => {
+  it("CoreEngine.on throws not-implemented until Phase 8 parity work resumes", () => {
     const engine = createCoreEngine();
     expect(() => engine.on(() => {})).toThrow(/not implemented/i);
   });
