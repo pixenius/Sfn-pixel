@@ -66,6 +66,9 @@ export function createLegacyFilter(core: FlatGlCoreModule, spec: FilterSpec): Fl
     case "separate-white":
     case "separate-whitebase":
       return new (getFilterConstructor(core, PLATE_FILTERS[spec.kind]))(spec.quadtone);
+    case "luminance":
+    case "separate-tone-band":
+      throw new Error(`@sfn-ink-suite/renderer: ${spec.kind} filter construction is deferred to Phase 3.`);
     case "blend":
       return null;
   }

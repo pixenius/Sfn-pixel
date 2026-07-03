@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { BLEND_MODE, OverlayColors, generateId, rgbaToHsla, hslaToRgba, rgbaToHsva, hsvaToRgba, rgbToHue } from "./index";
+import {
+  BLEND_MODE,
+  DEFAULT_LUMINANCE_WEIGHTS,
+  DEFAULT_SEPARATION_MODE,
+  DEFAULT_SEPARATION_SETTINGS,
+  DEFAULT_TONE_THRESHOLDS,
+  DEFAULT_TRITONE_DESATURATE,
+  DEFAULT_TWO_TONE,
+  OverlayColors,
+  generateId,
+  hslaToRgba,
+  hsvaToRgba,
+  rgbaToHsla,
+  rgbaToHsva,
+  rgbToHue,
+} from "./index";
 
 describe("constants", () => {
   it("freezes the recovered linear-burn blend mode value", () => {
@@ -9,6 +24,23 @@ describe("constants", () => {
   it("has no overlay color for White/WhiteBase", () => {
     expect(OverlayColors.White).toBe(false);
     expect(OverlayColors.WhiteBase).toBe(false);
+  });
+
+  it("defines backward-compatible default separation settings", () => {
+    expect(DEFAULT_SEPARATION_MODE).toBe(6);
+    expect(DEFAULT_TWO_TONE).toBe(false);
+    expect(DEFAULT_TRITONE_DESATURATE).toBe(false);
+    expect(DEFAULT_TONE_THRESHOLDS).toEqual([0.25, 0.5, 0.75]);
+    expect(DEFAULT_LUMINANCE_WEIGHTS).toBe("rec601");
+    expect(DEFAULT_SEPARATION_SETTINGS).toEqual({
+      colors: 6,
+      includeGray: false,
+      smartMerge: false,
+      smartMergeThreshold: 2,
+      twoTone: false,
+      tritoneDesaturate: false,
+      toneThresholds: [0.25, 0.5, 0.75],
+    });
   });
 });
 

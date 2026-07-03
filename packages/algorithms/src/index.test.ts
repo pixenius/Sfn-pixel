@@ -24,7 +24,15 @@ describe("Phase 5 - Algorithms", () => {
         sixHueSplits: [0, 0, 0, 0, 0, 0],
         twelveHueSplits: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       },
-      settings: { colors: 6, includeGray: false, smartMerge: false, smartMergeThreshold: 2 },
+      settings: {
+        colors: 6,
+        includeGray: false,
+        smartMerge: false,
+        smartMergeThreshold: 2,
+        twoTone: false,
+        tritoneDesaturate: false,
+        toneThresholds: [0.25, 0.5, 0.75],
+      },
     });
     expect(plan.plates.length).toBeGreaterThan(0);
     expect(plan.plates[0]).toHaveProperty("name");

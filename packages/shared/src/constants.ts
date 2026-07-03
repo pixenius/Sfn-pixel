@@ -1,4 +1,4 @@
-import type { RGBA } from "@sfn-ink-suite/contracts";
+import type { LuminanceWeights, RGBA, SeparationMode, SeparationSettings } from "@sfn-ink-suite/contracts";
 
 // Frozen recovered values — see docs/separation-engine.md and
 // docs/filter-system.md. Not algorithms, just data tables, so they are
@@ -25,3 +25,23 @@ export const OverlayColors = {
   White: false,
   WhiteBase: false,
 } satisfies Record<string, RGBA | false>;
+
+export const DEFAULT_SEPARATION_MODE: SeparationMode = 6;
+
+export const DEFAULT_TWO_TONE = false;
+
+export const DEFAULT_TRITONE_DESATURATE = false;
+
+export const DEFAULT_TONE_THRESHOLDS: [number, number, number] = [0.25, 0.5, 0.75];
+
+export const DEFAULT_LUMINANCE_WEIGHTS: LuminanceWeights = "rec601";
+
+export const DEFAULT_SEPARATION_SETTINGS: SeparationSettings = {
+  colors: DEFAULT_SEPARATION_MODE,
+  includeGray: false,
+  smartMerge: false,
+  smartMergeThreshold: 2,
+  twoTone: DEFAULT_TWO_TONE,
+  tritoneDesaturate: DEFAULT_TRITONE_DESATURATE,
+  toneThresholds: [...DEFAULT_TONE_THRESHOLDS],
+};
