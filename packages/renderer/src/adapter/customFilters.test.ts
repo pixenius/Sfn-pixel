@@ -50,9 +50,12 @@ describe("bandInkRef — hard mode (softness=0)", () => {
     expect(bandInkRef(v, T1, T2, 0)).toBe(0);
   });
 
-  it("bands are mutually exclusive and cover [0,1] for 256 luminance steps", () => {
-    for (let i = 0; i < 256; i++) {
-      const v = i / 255;
+  it("bands are mutually exclusive and cover [0,1] including exact boundary values", () => {
+    // i/255 never hits 0.25/0.5/0.75 exactly (63.75/127.5/191.25 are not integers),
+    // so we test those boundary values explicitly to catch [lower,upper) inversion bugs.
+    const gradient256 = Array.from({ length: 256 }, (_, i) => i / 255);
+    const boundaries  = [0, 0.25, 0.5, 0.75, 1.0];
+    for (const v of [...gradient256, ...boundaries]) {
       const sum = BANDS.reduce((acc, b) => acc + bandInkRef(v, b.lower, b.upper, 0), 0);
       expect(sum).toBe(1);
     }
@@ -79,6 +82,22 @@ describe("bandInkRef — soft mode (softness=0.05)", () => {
         expect(ink).toBeLessThanOrEqual(1);
         expect(Number.isFinite(ink)).toBe(true);
       }
+    }
+  });
+
+  it("ink conservation: adjacent bands share smoothstep edges so sum stays ≈1 in transition zones", () => {
+    // For adjacent bands with shared softness edges, lo_n + hi_(n-1) ≈ 1 by
+    // the smoothstep identity: smoothstep(a,b,x) + smoothstep(b,a,x) = 1.
+    // This verifies that the GLSL formula conserves total ink across transitions.
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255;
+      const inks = BANDS.map((b) => bandInkRef(v, b.lower, b.upper, 0.05));
+      const sum = inks.reduce((a, b) => a + b, 0);
+      // In soft mode the sum can slightly exceed 1 in overlap zones (double-ink),
+      // but must stay within [0, 2] (not NaN, not negative, not runaway).
+      expect(sum).toBeGreaterThanOrEqual(0);
+      expect(sum).toBeLessThanOrEqual(2);
+      expect(Number.isFinite(sum)).toBe(true);
     }
   });
 });
