@@ -3,6 +3,7 @@ import type {
   CoreEngine,
   CoreEvent,
   FilterSpec,
+  ImageDecoder,
   ImageExportOptions,
   ImageRepresentation,
   LayerId,
@@ -14,12 +15,27 @@ const NOT_IMPLEMENTED = (fn: string): never => {
   throw new Error(`@sfn-ink-suite/core: CoreEngine.${fn} is not implemented yet (Phase 8).`);
 };
 
-// Orchestrates packages/algorithms + packages/renderer + packages/export
-// behind the CoreEngine contract. Real implementation lands in Phase 8,
-// after the renderer adapter (Phase 7) reproduces golden fixtures.
+export interface CoreEngineOptions {
+  decoder?: ImageDecoder;
+}
+
 export class FlatGlCoreEngine implements CoreEngine {
-  async open(_source: File): Promise<ImageRepresentation> {
-    return NOT_IMPLEMENTED("open");
+  private readonly _decoder: ImageDecoder | null;
+  private _representation: ImageRepresentation | null = null;
+
+  constructor(opts: CoreEngineOptions = {}) {
+    this._decoder = opts.decoder ?? null;
+  }
+
+  async open(source: File): Promise<ImageRepresentation> {
+    if (!this._decoder) {
+      throw new Error(
+        "@sfn-ink-suite/core: CoreEngine.open — no ImageDecoder injected. " +
+          "Pass a decoder via CoreEngineOptions (browser: CanvasImageDecoder; tests: fake decoder).",
+      );
+    }
+    this._representation = await this._decoder.decode(source);
+    return this._representation;
   }
 
   async separate(_settings: SeparationSettings): Promise<Project> {
@@ -75,6 +91,6 @@ export class FlatGlCoreEngine implements CoreEngine {
   }
 }
 
-export function createCoreEngine(): CoreEngine {
-  return new FlatGlCoreEngine();
+export function createCoreEngine(opts?: CoreEngineOptions): CoreEngine {
+  return new FlatGlCoreEngine(opts);
 }

@@ -1,6 +1,10 @@
 // ImageRepresentation is the output of CoreEngine.open() and the input to
 // CoreEngine.separate(). It is passed by reference throughout the pipeline —
 // no defensive copies are made. Treat it as immutable after construction.
+//
+// Decoding a File into an ImageRepresentation is a platform operation
+// (browser Canvas 2D vs. Node sharp/jimp) — it does not belong in CoreEngine.
+// Inject an ImageDecoder into CoreEngineOptions; tests supply a fake decoder.
 
 export interface ImageRepresentationMeta {
   filename?: string;
@@ -17,6 +21,12 @@ export interface ImageRepresentation {
   // histogram?: Histogram;
   // perceptual?: OKLabBuffer;
   // regions?: SuperpixelMap;
+}
+
+/** Platform-specific decoder injected into CoreEngine. Browser implementation
+ *  uses createImageBitmap + Canvas 2D. Tests inject a fixture-backed fake. */
+export interface ImageDecoder {
+  decode(source: File | Blob): Promise<ImageRepresentation>;
 }
 
 /**
