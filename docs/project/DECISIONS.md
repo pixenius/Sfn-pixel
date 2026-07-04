@@ -414,6 +414,27 @@ Phase 0 proved the SFN Ink-Suite monorepo is the target and `apps/web` does not 
 
 ---
 
+## ADR-015: Coming-Soon Modes Merge Deferred Until Phase 8
+
+**Date**: 2026-07-04 (feature/coming-soon-modes Phase 7)  
+**Status**: ACCEPTED, ACTIVE
+
+### Decision
+
+The `feature/coming-soon-modes` branch (modes 3/4, Phases 0–7) MUST NOT merge to `main` until Phase 8 delivers WebGL pixel validation. Extension goldens are Canvas 2D algorithmic references (`gpu_confirmed: false`); merging before GPU confirmation would ship modes whose end-to-end pixel output is unverified.
+
+### Rationale
+
+"Phase 6 done" means plate logic and math are correct and human-approved — not that modes are ship-ready. This distinction is the exact failure the branch's discipline (`gpu_confirmed: false` recorded 11×) was built to prevent. Merge becomes trivial once Phase 8 validates pixels on real hardware and rebuilds the legacy 6/12 planner (Risk 15) on `main`.
+
+### Consequences
+
+- Phase 8 starts from a cherry-pick of the branch's engine scaffold (`ccf98a2` — Risk 16), not a divergent second engine.
+- Risk 15 (legacy 6/12 planner stack mismatch) must be resolved on `main` before the branch merges.
+- The merge decision does not need to be revisited until Phase 8 completes.
+
+---
+
 ## Summary
 
 | ADR | Title | Status | Impact |
@@ -432,5 +453,6 @@ Phase 0 proved the SFN Ink-Suite monorepo is the target and `apps/web` does not 
 | 012 | Strict Phase Ordering | CRITICAL | Ensures algorithm accuracy and pixel parity |
 | 013 | Pako Legacy Deflate | ACTIVE | Locks PNG byte-stream parity at 120/120 |
 | 014 | Phase 5 Browser Harness | ACTIVE | Keeps extension validation out of legacy UI/main parity |
+| 015 | Coming-Soon Modes Merge Deferred | ACTIVE | Blocks premature ship of GPU-unconfirmed modes |
 
 All decisions remain in effect unless explicitly superseded in future ADR entries.
