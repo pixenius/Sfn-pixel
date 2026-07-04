@@ -1,0 +1,55 @@
+{
+  "_meta": {
+    "source": "Canvas 2D reference math (luminanceRef/bandInkRef)",
+    "gpu_confirmed": false,
+    "pending": "Phase 8 WebGL validation",
+    "approved_by": "human review 2026-07-04",
+    "approval_scope": "plate logic and math, not pixel-GPU truth"
+  },
+  "fixture": "rgb-small",
+  "mode": "tritone",
+  "layers": [
+    {
+      "name": "WhiteBase",
+      "sourceKind": "plate",
+      "visible": false,
+      "blendMode": "normal",
+      "filterChain": "separate-whitebase"
+    },
+    {
+      "name": "Red",
+      "sourceKind": "plate",
+      "visible": true,
+      "blendMode": "linear-burn",
+      "filterChain": "separate-hue -> overlay"
+    },
+    {
+      "name": "Gray",
+      "sourceKind": "plate",
+      "visible": true,
+      "blendMode": "linear-burn",
+      "filterChain": "separate-gray -> overlay"
+    },
+    {
+      "name": "Black",
+      "sourceKind": "plate",
+      "visible": true,
+      "blendMode": "linear-burn",
+      "filterChain": "separate-black -> overlay"
+    },
+    {
+      "name": "White",
+      "sourceKind": "plate",
+      "visible": false,
+      "blendMode": "normal",
+      "filterChain": "separate-white"
+    },
+    {
+      "name": "Original",
+      "sourceKind": "original",
+      "visible": false,
+      "blendMode": null,
+      "filterChain": ""
+    }
+  ]
+}
