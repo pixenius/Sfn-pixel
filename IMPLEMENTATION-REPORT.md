@@ -99,13 +99,15 @@ When Phase 8 runs layer-order comparison tests against modes 6/12, the golden co
 
 ### Risk 16 — Core Package Merge Collision (MEDIUM)
 
-**Status: Open. Mitigable.**
+**Status: Open. Strategy corrected 2026-07-04.**
 
 `packages/core/src/engine.ts` on this branch is a partial implementation: `open()`, `setFilter()`, `exportLayer()`, and most other methods throw `NOT_IMPLEMENTED`. The Phase 8 implementation will need to fully implement this engine on `main`.
 
-If Phase 8 begins from `main` without incorporating this branch's scaffold, the two implementations will diverge and require a manual merge.
+**Cherry-pick strategy is non-viable.** The engine scaffold commit (`ccf98a2`) imports contracts that only exist on this branch — `twoTone`, `toneThresholds`, `tritoneDesaturate` in `SeparationSettings` (Phase 1), and the updated `separationPlanner.plan()` signature (Phase 2). A cherry-pick of `ccf98a2` alone does not compile on `main`. Making it compile requires cherry-picking the full Phase 1–4 spine (`e0f7363` + `4536c53` + `fb11209` + `ccf98a2`), which is a de facto partial merge and violates ADR-015's spirit.
 
-**Required action:** Phase 8 should start from a cherry-pick of the `packages/core` engine scaffold from this branch (`ccf98a2` — Phase 4 orchestration commit), not from a blank `main` implementation.
+**Required action:** Phase 8 re-implements the engine on `main` from the documented design in §2 of this report (`planToProject` pattern, state model, `blendMode` derivation, filter order, `completeSeparation` mirror, seeding options). The design is fully specified here — there is no implementation knowledge on this branch that is not captured in this document.
+
+**Merge acceptance criterion:** when this branch eventually merges to `main` (post Phase 8), the merge conflict in `engine.ts` is expected and bounded. Acceptance = both golden suites pass after conflict resolution: legacy 6/12 goldens (Phase 8, `main`) and extension goldens (Phase 6, this branch).
 
 ### Risk W1 — `webpackRequire(1)` Magic Number Fragility (LOW)
 

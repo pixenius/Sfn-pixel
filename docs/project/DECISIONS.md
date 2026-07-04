@@ -429,8 +429,9 @@ The `feature/coming-soon-modes` branch (modes 3/4, Phases 0–7) MUST NOT merge 
 
 ### Consequences
 
-- Phase 8 starts from a cherry-pick of the branch's engine scaffold (`ccf98a2` — Risk 16), not a divergent second engine.
-- Risk 15 (legacy 6/12 planner stack mismatch) must be resolved on `main` before the branch merges.
+- Phase 8 re-implements the engine on `main` from the design documented in `IMPLEMENTATION-REPORT.md §2`. Cherry-pick of `ccf98a2` is non-viable: that commit depends on Phase 1/2 branch contracts that do not exist on `main` and cherry-picking the full spine is a de facto partial merge (see Risk 16 correction in IMPLEMENTATION-REPORT).
+- Risk 15 (legacy 6/12 planner stack mismatch) must be resolved on `main` during Phase 8.
+- Merge acceptance criterion: both golden suites pass after conflict resolution — legacy 6/12 goldens (Phase 8, `main`) and extension goldens (Phase 6, this branch).
 - The merge decision does not need to be revisited until Phase 8 completes.
 
 ---
