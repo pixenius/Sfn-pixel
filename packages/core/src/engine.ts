@@ -4,6 +4,7 @@ import type {
   CoreEvent,
   FilterSpec,
   ImageExportOptions,
+  ImageRepresentation,
   LayerId,
   Project,
   SeparationSettings,
@@ -17,7 +18,7 @@ const NOT_IMPLEMENTED = (fn: string): never => {
 // behind the CoreEngine contract. Real implementation lands in Phase 8,
 // after the renderer adapter (Phase 7) reproduces golden fixtures.
 export class FlatGlCoreEngine implements CoreEngine {
-  async open(_source: File): Promise<Project> {
+  async open(_source: File): Promise<ImageRepresentation> {
     return NOT_IMPLEMENTED("open");
   }
 

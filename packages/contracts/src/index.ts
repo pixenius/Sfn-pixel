@@ -1,6 +1,7 @@
 export * from "./primitives";
 export * from "./events";
 export * from "./histogram";
+export * from "./image-representation";
 export * from "./separation";
 export * from "./renderer";
 export * from "./export";

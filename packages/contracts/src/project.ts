@@ -1,5 +1,6 @@
 import type { BlendMode, LayerId, ProjectId, RGBA, Size } from "./primitives";
 import type { CoreEvent } from "./events";
+import type { ImageRepresentation } from "./image-representation";
 import type { FilterSpec, SeparationSettings } from "./separation";
 import type { ImageExportOptions } from "./export";
 
@@ -30,7 +31,9 @@ export interface LayerModel {
 // duplicate-listener risk in risks.md / core-events.md). removeFilter takes
 // a kind, matching getFilterByType in the recovered app.
 export interface CoreEngine {
-  open(source: File): Promise<Project>;
+  /** Load a source file and return its pixel representation. Stores the representation
+   *  internally; subsequent separate() calls use it without re-reading the file. */
+  open(source: File): Promise<ImageRepresentation>;
   separate(settings: SeparationSettings): Promise<Project>;
   toggleGray(enabled: boolean): Promise<Project>;
   setFilter(layerId: LayerId, filter: FilterSpec): Promise<void>;
