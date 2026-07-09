@@ -20,6 +20,7 @@ export function createRenderLayer(
     name: legacyLayer.name,
     visible: legacyLayer.visible,
     zIndex: legacyLayer.zIndex,
+    blendMode: legacyLayer.blendMode === undefined ? undefined : "linear-burn",
     filters: [...filters],
   };
 }
@@ -28,6 +29,7 @@ export function syncRenderLayer(renderLayer: RenderLayer, legacyLayer: FlatGlLay
   renderLayer.name = legacyLayer.name;
   renderLayer.visible = legacyLayer.visible;
   renderLayer.zIndex = legacyLayer.zIndex;
+  renderLayer.blendMode = legacyLayer.blendMode === undefined ? undefined : "linear-burn";
   if (filters) {
     renderLayer.filters = [...filters];
   }

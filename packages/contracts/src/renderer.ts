@@ -27,7 +27,10 @@ export interface Renderer {
   createSurface(options: { container?: HTMLElement; size?: Size }): RendererSurface;
   createLayer(source: File | string | RGBA): Promise<RenderLayer>;
   applyFilters(layer: RenderLayer, filters: FilterSpec[]): Promise<void>;
+  renameLayer(layer: RenderLayer, name: string): void;
   setVisibility(layer: RenderLayer, visible: boolean): void;
+  setBlendMode(layer: RenderLayer, blendMode?: BlendMode): void;
+  setZIndex(layer: RenderLayer, zIndex: number): void;
   merge(source: RenderLayer, target: RenderLayer, blendMode?: BlendMode): Promise<void>;
   clone(layer: RenderLayer): Promise<RenderLayer>;
   extractPixels(layer: RenderLayer, size?: Size): Uint8Array;

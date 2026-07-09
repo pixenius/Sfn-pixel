@@ -1,7 +1,7 @@
 import type { BlendMode, LayerId, ProjectId, RGBA, Size } from "./primitives";
 import type { CoreEvent } from "./events";
 import type { ImageRepresentation } from "./image-representation";
-import type { FilterSpec, SeparationSettings } from "./separation";
+import type { FilterSpec, MergePlan, SeparationPlan, SeparationSettings } from "./separation";
 import type { ImageExportOptions } from "./export";
 
 export interface Project {
@@ -10,6 +10,12 @@ export interface Project {
   size: Size;
   layers: LayerModel[];
   settings: SeparationSettings;
+  separation?: {
+    plan: SeparationPlan;
+    createdLayerIds: LayerId[];
+    mergeOperations: MergePlan[];
+    warnings: string[];
+  };
 }
 
 // Intentionally minimal — see the Anti-God-Object rule (blueprint Section 4)
@@ -23,7 +29,7 @@ export interface LayerModel {
   blendMode?: BlendMode;
   filters: FilterSpec[];
   sourceKind: "original" | "plate" | "merged" | "solid";
-  overlay?: RGBA;
+  overlay?: RGBA | false;
 }
 
 // separate/toggleGray/reset return the updated Project snapshot directly

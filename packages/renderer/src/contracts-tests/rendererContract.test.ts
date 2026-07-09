@@ -224,6 +224,19 @@ describe("Renderer contract over FlatGL adapter", () => {
     expect(layer.visible).toBe(false);
   });
 
+  it("renames layers and updates metadata-only blend/zIndex state", async () => {
+    const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCore() });
+    const layer = await renderer.createLayer(fixtureDataUrl());
+
+    renderer.renameLayer(layer, "WhiteBase");
+    renderer.setBlendMode(layer, "linear-burn");
+    renderer.setZIndex(layer, 4);
+
+    expect(layer.name).toBe("WhiteBase");
+    expect(layer.blendMode).toBe("linear-burn");
+    expect(layer.zIndex).toBe(4);
+  });
+
   it("applies display, separation, and blend filters without throwing", async () => {
     const renderer = new FlatGlRendererAdapter({ flatGlCore: createFakeCore() });
     const layer = await renderer.createLayer(fixtureDataUrl());

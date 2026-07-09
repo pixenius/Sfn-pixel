@@ -81,9 +81,27 @@ export class FlatGlRendererAdapter implements Renderer {
     syncRenderLayer(record.renderLayer, record.legacyLayer, filters);
   }
 
+  renameLayer(layer: RenderLayer, name: string): void {
+    const record = this.requireLayer(layer);
+    record.legacyLayer.name = name;
+    syncRenderLayer(record.renderLayer, record.legacyLayer);
+  }
+
   setVisibility(layer: RenderLayer, visible: boolean): void {
     const record = this.requireLayer(layer);
     record.legacyLayer.visible = visible;
+    syncRenderLayer(record.renderLayer, record.legacyLayer);
+  }
+
+  setBlendMode(layer: RenderLayer, blendMode?: BlendMode): void {
+    const record = this.requireLayer(layer);
+    record.legacyLayer.blendMode = blendMode ? toLegacyBlendMode(this.getCore(), blendMode) : undefined;
+    syncRenderLayer(record.renderLayer, record.legacyLayer);
+  }
+
+  setZIndex(layer: RenderLayer, zIndex: number): void {
+    const record = this.requireLayer(layer);
+    record.legacyLayer.zIndex = zIndex;
     syncRenderLayer(record.renderLayer, record.legacyLayer);
   }
 
