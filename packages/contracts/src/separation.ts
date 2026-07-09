@@ -40,7 +40,7 @@ export interface PlatePlan {
    */
   filter?: FilterSpec;
   filters?: FilterSpec[];
-  overlay?: RGBA;
+  overlay?: RGBA | false;
   visible: boolean;
   blendMode?: BlendMode;
 }

@@ -94,4 +94,17 @@ describe("separation mode contracts", () => {
     expect(plate.filter).toBe(filter);
     expect(plate.filters).toHaveLength(2);
   });
+
+  it("allows false overlay for legacy White and WhiteBase plates", () => {
+    const plate: PlatePlan = {
+      id: "plate-2",
+      name: "WhiteBase",
+      filter: { kind: "separate-whitebase", quadtone: true },
+      filters: [{ kind: "separate-whitebase", quadtone: true }],
+      overlay: false,
+      visible: true,
+    };
+
+    expect(plate.overlay).toBe(false);
+  });
 });

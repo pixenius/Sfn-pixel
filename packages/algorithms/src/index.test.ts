@@ -1,18 +1,19 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Histogram, SeparationSettings } from "@sfn-ink-suite/contracts";
 import { histogramService, linearInterpolate, separationPlanner } from "./index";
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ──────────────────────────────────────────────────────────────────────────────
-
-function makeHistogram(twelveHueSplits?: number[]): Histogram {
-  const splits = twelveHueSplits ?? new Array(12).fill(0);
+function makeHistogram(overrides: Partial<Histogram> = {}): Histogram {
   return {
-    white: 0, black: 0, gray: 0, transparent: 0,
+    white: 0,
+    black: 0,
+    gray: 0,
+    transparent: 0,
     hueDegrees: new Float32Array(360),
-    sixHueSplits:    [0, 0, 0, 0, 0, 0],
-    twelveHueSplits: splits as Histogram["twelveHueSplits"],
+    sixHueSplits: [5, 5, 5, 5, 5, 5],
+    twelveHueSplits: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+    ...overrides,
   };
 }
 
@@ -26,30 +27,19 @@ const BASE: SeparationSettings = {
   toneThresholds: [0.25, 0.5, 0.75],
 };
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Legacy tests (must stay green — unchanged in Phase 2)
-// ──────────────────────────────────────────────────────────────────────────────
-
-describe("Phase 5 - Algorithms", () => {
+describe("Phase 8A - Algorithms baseline", () => {
   it("HistogramService.calculate processes pixel data", () => {
-    const pixels = new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255]);
-    const hist = histogramService.calculate(pixels);
+    const pixels = new Uint8Array([
+      255, 0, 0, 255,
+      0, 255, 0, 255,
+      0, 0, 255, 255,
+    ]);
+    const hist = histogramService.calculate(pixels, 3, 1);
     expect(hist).toHaveProperty("white");
     expect(hist).toHaveProperty("black");
     expect(hist).toHaveProperty("hueDegrees");
     expect(hist.hueDegrees).toBeInstanceOf(Float32Array);
     expect(hist.hueDegrees.length).toBe(360);
-  });
-
-  it("SeparationPlanner.plan generates plates", () => {
-    const plan = separationPlanner.plan({
-      sourceLayerId: "layer-1",
-      histogram: makeHistogram(),
-      settings: { ...BASE, colors: 6 },
-    });
-    expect(plan.plates.length).toBeGreaterThan(0);
-    expect(plan.plates[0]).toHaveProperty("name");
-    expect(plan.plates[0]).toHaveProperty("filter");
   });
 
   it("linearInterpolate creates 256-entry lookup", () => {
@@ -60,288 +50,259 @@ describe("Phase 5 - Algorithms", () => {
   });
 });
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Mode 3 — Grayscale continuous
-// ──────────────────────────────────────────────────────────────────────────────
-
-describe("Mode 3 — Grayscale continuous", () => {
+describe("Phase 8A - legacy 6-color planner parity", () => {
   const plan = separationPlanner.plan({
     sourceLayerId: "src",
     histogram: makeHistogram(),
-    settings: { ...BASE, colors: 3 },
+    settings: { ...BASE, colors: 6 },
   });
 
-  it("produces exactly four plates in the correct order", () => {
-    expect(plan.plates.map((p) => p.name)).toEqual(["WhiteBase", "Gray", "Black", "White"]);
+  it("produces the exact legacy default stack order", () => {
+    expect(plan.plates.map((plate) => plate.name)).toEqual([
+      "WhiteBase",
+      "Red",
+      "Yellow",
+      "Green",
+      "Cyan",
+      "Blue",
+      "Magenta",
+      "Black",
+      "White",
+      "Original",
+    ]);
   });
 
-  it("hides WhiteBase and White by default", () => {
-    expect(plan.plates.find((p) => p.name === "WhiteBase")!.visible).toBe(false);
-    expect(plan.plates.find((p) => p.name === "White")!.visible).toBe(false);
+  it("keeps WhiteBase first and Original hidden last", () => {
+    expect(plan.plates[0]?.name).toBe("WhiteBase");
+    expect(plan.plates.at(-1)?.name).toBe("Original");
+    expect(plan.plates.at(-1)?.visible).toBe(false);
   });
 
-  it("keeps Gray and Black visible", () => {
-    expect(plan.plates.find((p) => p.name === "Gray")!.visible).toBe(true);
-    expect(plan.plates.find((p) => p.name === "Black")!.visible).toBe(true);
+  it("uses the recovered overlay colors", () => {
+    expect(plan.plates.find((plate) => plate.name === "Red")?.overlay).toEqual([1, 0, 0, 1]);
+    expect(plan.plates.find((plate) => plate.name === "Yellow")?.overlay).toEqual([1, 1, 0, 1]);
+    expect(plan.plates.find((plate) => plate.name === "Cyan")?.overlay).toEqual([0, 1, 1, 1]);
+    expect(plan.plates.find((plate) => plate.name === "Black")?.overlay).toEqual([0, 0, 0, 1]);
   });
 
-  it("applies luminance prepass to all plates", () => {
-    for (const p of plan.plates) {
-      expect(p.filters).toBeDefined();
-      expect(p.filters![0]).toMatchObject({ kind: "luminance", weights: "rec601" });
-    }
+  it("stores false overlay on White and WhiteBase", () => {
+    expect(plan.plates.find((plate) => plate.name === "White")?.overlay).toBe(false);
+    expect(plan.plates.find((plate) => plate.name === "WhiteBase")?.overlay).toBe(false);
   });
 
-  it("applies correct second filter per plate (quadtone: false for Gray per [PROVEN])", () => {
-    const wb = plan.plates.find((p) => p.name === "WhiteBase")!;
-    const gr = plan.plates.find((p) => p.name === "Gray")!;
-    const bl = plan.plates.find((p) => p.name === "Black")!;
-    const wh = plan.plates.find((p) => p.name === "White")!;
-    expect(wb.filters![1]).toMatchObject({ kind: "separate-whitebase", quadtone: true });
-    expect(gr.filters![1]).toMatchObject({ kind: "separate-gray",      quadtone: false });
-    expect(bl.filters![1]).toMatchObject({ kind: "separate-black",     quadtone: true });
-    expect(wh.filters![1]).toMatchObject({ kind: "separate-white",     quadtone: false });
+  it("uses arc=60 on 6-color hue plates", () => {
+    const red = plan.plates.find((plate) => plate.name === "Red");
+    expect(red?.filters?.[0]).toMatchObject({ kind: "separate-hue", hue: "Red", arc: 60, quadtone: false });
   });
 
-  it("sets Gray overlay to [0.5,0.5,0.5,1] and Black overlay to [0,0,0,1]", () => {
-    expect(plan.plates.find((p) => p.name === "Gray")!.overlay).toEqual([0.5, 0.5, 0.5, 1]);
-    expect(plan.plates.find((p) => p.name === "Black")!.overlay).toEqual([0, 0, 0, 1]);
-  });
+  it("applies includeGray as the quadtone flag for WhiteBase and Black", () => {
+    const withGray = separationPlanner.plan({
+      sourceLayerId: "src",
+      histogram: makeHistogram(),
+      settings: { ...BASE, colors: 6, includeGray: true },
+    });
 
-  it("sets linear-burn on ink plates and normal on base plates", () => {
-    expect(plan.plates.find((p) => p.name === "Gray")!.blendMode).toBe("linear-burn");
-    expect(plan.plates.find((p) => p.name === "Black")!.blendMode).toBe("linear-burn");
-    expect(plan.plates.find((p) => p.name === "White")!.blendMode).toBe("normal");
-    expect(plan.plates.find((p) => p.name === "WhiteBase")!.blendMode).toBe("normal");
-  });
-
-  it("produces no merges", () => {
-    expect(plan.merges).toHaveLength(0);
-  });
-
-  it("every plate has filters[] and filter = filters[0]", () => {
-    for (const p of plan.plates) {
-      expect(p.filters).toBeDefined();
-      expect(p.filters!.length).toBeGreaterThan(0);
-      expect(p.filter).toBe(p.filters![0]);
-    }
+    expect(withGray.plates.map((plate) => plate.name)).toEqual([
+      "WhiteBase",
+      "Red",
+      "Yellow",
+      "Green",
+      "Cyan",
+      "Blue",
+      "Magenta",
+      "Gray",
+      "Black",
+      "White",
+      "Original",
+    ]);
+    expect(withGray.plates.find((plate) => plate.name === "WhiteBase")?.filters?.[0]).toMatchObject({
+      kind: "separate-whitebase",
+      quadtone: true,
+    });
+    expect(withGray.plates.find((plate) => plate.name === "Black")?.filters?.[0]).toMatchObject({
+      kind: "separate-black",
+      quadtone: true,
+    });
   });
 });
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Mode 3+twoTone — 2-Tone
-// ──────────────────────────────────────────────────────────────────────────────
-
-describe("Mode 3+twoTone — 2-Tone", () => {
+describe("Phase 8A - legacy 12-color planner parity", () => {
   const plan = separationPlanner.plan({
     sourceLayerId: "src",
     histogram: makeHistogram(),
-    settings: { ...BASE, colors: 3, twoTone: true },
+    settings: { ...BASE, colors: 12 },
   });
 
-  it("produces five plates in the correct order", () => {
-    expect(plan.plates.map((p) => p.name)).toEqual(["WhiteBase", "Gray1", "Gray2", "Black", "White"]);
+  it("produces the exact legacy default stack order", () => {
+    expect(plan.plates.map((plate) => plate.name)).toEqual([
+      "WhiteBase",
+      "Red",
+      "Orange",
+      "Yellow",
+      "Lime",
+      "Green",
+      "Mint",
+      "Cyan",
+      "Azure",
+      "Blue",
+      "Violet",
+      "Magenta",
+      "Rose",
+      "Black",
+      "White",
+      "Original",
+    ]);
   });
 
-  it("uses default thresholds [0.25, 0.5, 0.75] for band filters", () => {
-    const gray1 = plan.plates.find((p) => p.name === "Gray1")!.filters![0];
-    const gray2 = plan.plates.find((p) => p.name === "Gray2")!.filters![0];
-    const black = plan.plates.find((p) => p.name === "Black")!.filters![0];
-    const white = plan.plates.find((p) => p.name === "White")!.filters![0];
-    expect(gray1).toMatchObject({ kind: "separate-tone-band", lower: 0.5,  upper: 0.75  });
-    expect(gray2).toMatchObject({ kind: "separate-tone-band", lower: 0.25, upper: 0.5   });
-    expect(black).toMatchObject({ kind: "separate-tone-band", lower: 0,    upper: 0.25  });
-    expect(white).toMatchObject({ kind: "separate-tone-band", lower: 0.75, upper: 1.001 });
-  });
-
-  it("respects custom thresholds", () => {
-    const custom = separationPlanner.plan({
+  it("inserts Gray before Black when includeGray is enabled", () => {
+    const withGray = separationPlanner.plan({
       sourceLayerId: "src",
       histogram: makeHistogram(),
-      settings: { ...BASE, colors: 3, twoTone: true, toneThresholds: [0.1, 0.4, 0.8] },
+      settings: { ...BASE, colors: 12, includeGray: true },
     });
-    const black = custom.plates.find((p) => p.name === "Black")!.filters![0];
-    expect(black).toMatchObject({ kind: "separate-tone-band", lower: 0, upper: 0.1 });
-    const gray1 = custom.plates.find((p) => p.name === "Gray1")!.filters![0];
-    expect(gray1).toMatchObject({ kind: "separate-tone-band", lower: 0.4, upper: 0.8 });
+
+    expect(withGray.plates.map((plate) => plate.name)).toEqual([
+      "WhiteBase",
+      "Red",
+      "Orange",
+      "Yellow",
+      "Lime",
+      "Green",
+      "Mint",
+      "Cyan",
+      "Azure",
+      "Blue",
+      "Violet",
+      "Magenta",
+      "Rose",
+      "Gray",
+      "Black",
+      "White",
+      "Original",
+    ]);
   });
 
-  it("sorts out-of-order toneThresholds silently", () => {
-    // [0.75, 0.25, 0.5] is out of order; after sort should behave like [0.25, 0.5, 0.75].
-    const unordered = separationPlanner.plan({
-      sourceLayerId: "src",
-      histogram: makeHistogram(),
-      settings: { ...BASE, colors: 3, twoTone: true, toneThresholds: [0.75, 0.25, 0.5] },
+  it("uses the recovered overlay colors and arc=30", () => {
+    expect(plan.plates.find((plate) => plate.name === "Orange")?.overlay).toEqual([1, 0.5, 0, 1]);
+    expect(plan.plates.find((plate) => plate.name === "Mint")?.overlay).toEqual([0, 1, 0.5, 1]);
+    expect(plan.plates.find((plate) => plate.name === "Rose")?.overlay).toEqual([1, 0, 0.5, 1]);
+    expect(plan.plates.find((plate) => plate.name === "Azure")?.filters?.[0]).toMatchObject({
+      kind: "separate-hue",
+      hue: "Azure",
+      arc: 30,
+      quadtone: false,
     });
-    const black = unordered.plates.find((p) => p.name === "Black")!.filters![0];
-    expect(black).toMatchObject({ kind: "separate-tone-band", lower: 0, upper: 0.25 });
-    const gray2 = unordered.plates.find((p) => p.name === "Gray2")!.filters![0];
-    expect(gray2).toMatchObject({ kind: "separate-tone-band", lower: 0.25, upper: 0.5 });
-  });
-
-  it("sets overlay colors for Gray1, Gray2, Black", () => {
-    expect(plan.plates.find((p) => p.name === "Gray1")!.overlay).toEqual([0.66, 0.66, 0.66, 1]);
-    expect(plan.plates.find((p) => p.name === "Gray2")!.overlay).toEqual([0.33, 0.33, 0.33, 1]);
-    expect(plan.plates.find((p) => p.name === "Black")!.overlay).toEqual([0, 0, 0, 1]);
-  });
-
-  it("keeps WhiteBase continuous (luminance prepass)", () => {
-    const wb = plan.plates.find((p) => p.name === "WhiteBase")!;
-    expect(wb.filters![0]).toMatchObject({ kind: "luminance" });
-    expect(wb.filters![1]).toMatchObject({ kind: "separate-whitebase", quadtone: true });
-  });
-
-  it("hides WhiteBase and White", () => {
-    expect(plan.plates.find((p) => p.name === "WhiteBase")!.visible).toBe(false);
-    expect(plan.plates.find((p) => p.name === "White")!.visible).toBe(false);
-  });
-
-  it("band plates use hard mode (softness=0)", () => {
-    for (const name of ["Gray1", "Gray2", "Black", "White"]) {
-      const f = plan.plates.find((p) => p.name === name)!.filters![0];
-      expect(f).toMatchObject({ softness: 0 });
-    }
-  });
-
-  it("sets linear-burn on ink plates and normal on base plates", () => {
-    for (const name of ["Gray1", "Gray2", "Black"]) {
-      expect(plan.plates.find((p) => p.name === name)!.blendMode).toBe("linear-burn");
-    }
-    expect(plan.plates.find((p) => p.name === "White")!.blendMode).toBe("normal");
-    expect(plan.plates.find((p) => p.name === "WhiteBase")!.blendMode).toBe("normal");
-  });
-
-  it("every plate has filters[] and filter = filters[0]", () => {
-    for (const p of plan.plates) {
-      expect(p.filters).toBeDefined();
-      expect(p.filters!.length).toBeGreaterThan(0);
-      expect(p.filter).toBe(p.filters![0]);
-    }
   });
 });
 
-// ──────────────────────────────────────────────────────────────────────────────
-// Mode 4 — Tri-tone Color
-// ──────────────────────────────────────────────────────────────────────────────
-
-describe("Mode 4 — Tri-tone", () => {
-  it("selects the dominant hue from twelveHueSplits", () => {
-    // Index 4 = Green
+describe("Phase 8A - legacy hue removal and smart merge", () => {
+  it("removes hue plates whose split is exactly zero", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: makeHistogram([0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4 },
+      histogram: makeHistogram({ sixHueSplits: [4, 0, 4, 4, 4, 4] }),
+      settings: { ...BASE, colors: 6 },
     });
-    expect(plan.plates[1]!.name).toBe("Green");
+
+    expect(plan.plates.map((plate) => plate.name)).toEqual([
+      "WhiteBase",
+      "Red",
+      "Green",
+      "Cyan",
+      "Blue",
+      "Magenta",
+      "Black",
+      "White",
+      "Original",
+    ]);
   });
 
-  it("breaks ties by selecting the lower index", () => {
-    // Index 2 = Yellow (50), Index 5 = Mint (50) — Yellow wins
+  it("merges hue split 1 into the previous neighbor when threshold >= 1", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: makeHistogram([0, 0, 50, 0, 0, 50, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4 },
+      histogram: makeHistogram({ sixHueSplits: [5, 1, 5, 5, 5, 5] }),
+      settings: { ...BASE, colors: 6, smartMerge: true, smartMergeThreshold: 1 },
     });
-    expect(plan.plates[1]!.name).toBe("Yellow");
+
+    expect(plan.merges).toContainEqual({ sourceName: "Yellow", targetName: "Red" });
   });
 
-  it("uses accentHue from settings when provided", () => {
+  it("merges hue split 2 via the legacy special case even when threshold is lower", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4, accentHue: "Blue" },
+      histogram: makeHistogram({ sixHueSplits: [5, 5, 5, 5, 2, 5] }),
+      settings: { ...BASE, colors: 6, smartMerge: true, smartMergeThreshold: 0 },
     });
-    expect(plan.plates[1]!.name).toBe("Blue");
+
+    expect(plan.merges).toContainEqual({ sourceName: "Blue", targetName: "Cyan" });
   });
 
-  it("produces the correct layer order", () => {
+  it("falls back to the next neighbor when the previous neighbor is missing", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), // Red
-      settings: { ...BASE, colors: 4 },
+      histogram: makeHistogram({ sixHueSplits: [1, 5, 5, 5, 5, 0] }),
+      settings: { ...BASE, colors: 6, smartMerge: true, smartMergeThreshold: 1 },
     });
-    expect(plan.plates.map((p) => p.name)).toEqual(["WhiteBase", "Red", "Gray", "Black", "White"]);
+
+    expect(plan.merges).toContainEqual({ sourceName: "Red", targetName: "Yellow" });
   });
 
-  it("falls back to Grayscale and adds a warning when all hue splits are zero", () => {
+  it("preserves wrap behavior where applicable", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: makeHistogram([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4 },
+      histogram: makeHistogram({ sixHueSplits: [5, 5, 5, 5, 5, 1] }),
+      settings: { ...BASE, colors: 6, smartMerge: true, smartMergeThreshold: 1 },
     });
-    expect(plan.plates.map((p) => p.name)).toEqual(["WhiteBase", "Gray", "Black", "White"]);
-    expect(plan.warnings).toBeDefined();
-    expect(plan.warnings![0]).toMatch(/achromatic/);
+
+    expect(plan.merges).toContainEqual({ sourceName: "Magenta", targetName: "Blue" });
   });
 
-  it("tritoneDesaturate=false — tonal trio has no luminance prepass", () => {
+  it("does not remove non-hue plates even when every hue split is zero", () => {
     const plan = separationPlanner.plan({
       sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4, tritoneDesaturate: false },
+      histogram: makeHistogram({
+        sixHueSplits: [0, 0, 0, 0, 0, 0],
+        twelveHueSplits: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      }),
+      settings: { ...BASE, colors: 6, includeGray: true, smartMerge: true },
     });
-    for (const name of ["WhiteBase", "Gray", "Black", "White"]) {
-      const p = plan.plates.find((pl) => pl.name === name)!;
-      expect(p.filters![0]).not.toMatchObject({ kind: "luminance" });
-    }
+
+    expect(plan.plates.map((plate) => plate.name)).toEqual([
+      "WhiteBase",
+      "Gray",
+      "Black",
+      "White",
+      "Original",
+    ]);
+    expect(plan.merges).toEqual([]);
+  });
+});
+
+describe("Phase 8A - regression guards", () => {
+  it("rejects extension modes 3 and 4 on the legacy parity branch", () => {
+    expect(() =>
+      separationPlanner.plan({
+        sourceLayerId: "src",
+        histogram: makeHistogram(),
+        settings: { ...BASE, colors: 3 },
+      }),
+    ).toThrow(/supports only 6 or 12 colors/);
+
+    expect(() =>
+      separationPlanner.plan({
+        sourceLayerId: "src",
+        histogram: makeHistogram(),
+        settings: { ...BASE, colors: 4 },
+      }),
+    ).toThrow(/supports only 6 or 12 colors/);
   });
 
-  it("tritoneDesaturate=true — tonal trio gets luminance prepass", () => {
-    const plan = separationPlanner.plan({
-      sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4, tritoneDesaturate: true },
-    });
-    for (const name of ["WhiteBase", "Gray", "Black", "White"]) {
-      const p = plan.plates.find((pl) => pl.name === name)!;
-      expect(p.filters![0]).toMatchObject({ kind: "luminance" });
-    }
-    // Accent plate must NOT have luminance prepass
-    expect(plan.plates.find((p) => p.name === "Red")!.filters![0]).not.toMatchObject({ kind: "luminance" });
-  });
+  it("keeps coming-soon planner symbols out of the active legacy planner and core engine", () => {
+    const separationSource = readFileSync(fileURLToPath(new URL("./separation.ts", import.meta.url)), "utf8");
+    const engineSource = readFileSync(fileURLToPath(new URL("../../core/src/engine.ts", import.meta.url)), "utf8");
 
-  it("accent plate uses separate-hue arc=30 quadtone=false", () => {
-    const plan = separationPlanner.plan({
-      sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4 },
-    });
-    expect(plan.plates.find((p) => p.name === "Red")!.filters![0])
-      .toMatchObject({ kind: "separate-hue", hue: "Red", arc: 30, quadtone: false });
-  });
-
-  it("produces no merges (smartMerge ignored)", () => {
-    const plan = separationPlanner.plan({
-      sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4, smartMerge: true },
-    });
-    expect(plan.merges).toHaveLength(0);
-  });
-
-  it("sets linear-burn on ink plates and normal on base plates", () => {
-    const plan = separationPlanner.plan({
-      sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4 },
-    });
-    expect(plan.plates.find((p) => p.name === "Red")!.blendMode).toBe("linear-burn");
-    expect(plan.plates.find((p) => p.name === "Gray")!.blendMode).toBe("linear-burn");
-    expect(plan.plates.find((p) => p.name === "Black")!.blendMode).toBe("linear-burn");
-    expect(plan.plates.find((p) => p.name === "White")!.blendMode).toBe("normal");
-    expect(plan.plates.find((p) => p.name === "WhiteBase")!.blendMode).toBe("normal");
-  });
-
-  it("every plate has filters[] and filter = filters[0]", () => {
-    const plan = separationPlanner.plan({
-      sourceLayerId: "src",
-      histogram: makeHistogram([100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-      settings: { ...BASE, colors: 4 },
-    });
-    for (const p of plan.plates) {
-      expect(p.filters).toBeDefined();
-      expect(p.filters!.length).toBeGreaterThan(0);
-      expect(p.filter).toBe(p.filters![0]);
+    for (const forbidden of ["planGrayscale", "planTwoTone", "planTritone", "separate-tone-band"]) {
+      expect(separationSource).not.toContain(forbidden);
+      expect(engineSource).not.toContain(forbidden);
     }
   });
 });
